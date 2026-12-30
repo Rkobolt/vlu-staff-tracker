@@ -1,0 +1,1944 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VLU Mobility · Staff tracker prototype</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #15283c;
+  --muted: #4e6071;
+  --blue: #164ea0;
+  --deep: #0d2850;
+  --line: #d7e0e9;
+  --paper: #f3f6fa;
+  --white: #fff;
+  --soft: #e8f1ff;
+  --warn: #7a4000;
+  --warn-bg: #fff2d1;
+  --ok: #18543b;
+  --ok-bg: #e6f5eb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.5 system-ui,sans-serif; }
+[hidden] { display: none !important; }
+a { color: var(--blue); text-underline-offset: .2em; }
+button,input,select,textarea { font: inherit; }
+button,select { cursor: pointer; }
+:focus-visible { outline: 3px solid #b85600; outline-offset: 3px; }
+.skip { position: absolute; top: .5rem; left: .5rem; background: white; padding: .6rem; transform: translateY(-200%); z-index: 3; }
+.skip:focus { transform: none; }
+.top { height: 66px; background: var(--deep); color: white; display: flex; justify-content: space-between; align-items: center; padding: 0 1.55rem; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .7rem; font-size: 17px; }
+.brand small { display: block; color: #d0e0f5; font-size: 12px; }
+.mark { display: grid; place-items: center; border-radius: .5rem; width: 36px; height: 36px; background: #dceaff; color: var(--deep); font-size: 21px; font-weight: 750; }
+.demo { color: #dbe8fa; }
+.shell { display: grid; min-height: calc(100vh - 66px); grid-template-columns: 216px minmax(0, 1fr); }
+.sidebar { border-right: 1px solid var(--line); background: var(--white); padding: 1.15rem .75rem; }
+.nav-group { margin: .65rem .65rem .32rem; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+nav button { display: block; width: 100%; color: var(--ink); border: 0; border-radius: .45rem; background: transparent; padding: .56rem .68rem; text-align: left; margin-bottom: 2px; }
+nav button:hover { background: var(--paper); }
+nav button[aria-current] { color: var(--blue); font-weight: 750; background: var(--soft); }
+.side-note { margin: 1.5rem .65rem; padding-top: .8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+main { padding: 1.6rem clamp(.95rem,3vw,2.5rem) 3rem; min-width: 0; width: min(100%,92rem); margin-inline: auto; }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: clamp(1.85rem,4vw,2.65rem); letter-spacing: -.04em; line-height: 1.12; }
+h2 { font-size: 1.1rem; line-height: 1.3; }
+h3 { font-size: 1rem; }
+.sub { color: var(--muted); margin-top: .36rem; max-width: 75ch; }
+.page-top,.row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.page-top { margin-bottom: 1.2rem; align-items: end; }
+.actions { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 38px; background: var(--white); color: var(--blue); border-radius: .42rem; border: 1px solid #aabcce; padding: .4rem .72rem; font-weight: 650; white-space: normal; text-decoration: none; }
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--blue); color: white; border-color: var(--blue); }
+.btn.primary:hover { background: var(--deep); }
+.btn.danger { color: #922c2c; }
+button:disabled { cursor: default; opacity: .5; }
+.panel { background: var(--white); border: 1px solid var(--line); padding: 1.05rem; border-radius: .62rem; margin-bottom: .9rem; min-width: 0; }
+.panel > .row:first-child { margin-bottom: .65rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .55rem .7rem; align-items: end; }
+label.field { display: grid; gap: .24rem; font-weight: 650; min-width: 0; }
+label.field small { font-weight: 400; color: var(--muted); }
+input:not([type=checkbox]),select,textarea { min-height: 37px; width: 100%; max-width: 100%; border: 1px solid #aabcce; border-radius: .35rem; padding: .39rem .54rem; color: var(--ink); background: white; }
+textarea { min-height: 70px; resize: vertical; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,142px),1fr)); gap: .7rem; margin-bottom: .95rem; }
+.metric { background: var(--white); border: 1px solid var(--line); border-radius: .55rem; padding: .9rem; }
+.metric strong { display: block; font-size: 1.75rem; line-height: 1.25; margin: .27rem 0; }
+.muted { color: var(--muted); }
+.split { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .9rem; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+th,td { padding: .58rem .55rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.row-link { color: var(--blue); background: none; padding: 0; border: 0; text-align: left; font-weight: 730; text-decoration: underline; text-underline-offset: .2em; }
+.pill { display: inline-block; padding: .12rem .43rem; font-size: .82rem; border-radius: .3rem; color: var(--blue); background: var(--soft); white-space: nowrap; }
+.pill.warn { color: var(--warn); background: var(--warn-bg); }
+.pill.ok { color: var(--ok); background: var(--ok-bg); }
+.empty { background: var(--paper); color: var(--muted); border-radius: .4rem; padding: .85rem; }
+.notice { border-left: 3px solid var(--blue); background: var(--soft); padding: .65rem .8rem; margin: .65rem 0; }
+.error { color: #8e2727; }
+.bars { display: grid; gap: .5rem; }
+.bar-row { display: grid; grid-template-columns: minmax(85px,1fr) 2fr 2.3rem; gap: .45rem; align-items: center; }
+.bar { min-height: 9px; border-radius: 2rem; background: #edf2f8; overflow: hidden; }
+.bar span { display: block; min-height: 9px; background: #3374c0; }
+.calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; margin-top: .7rem; }
+.calendar div { min-height: 4rem; padding: .3rem; background: var(--paper); border-radius: .2rem; overflow-wrap: anywhere; }
+.calendar .day-name { min-height: 0; font-size: 12px; font-weight: 700; background: white; }
+.calendar .on { background: var(--soft); }
+.calendar small { display: block; color: var(--blue); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 750; margin-bottom: .5rem; }
+.checkbox { display: inline-flex; align-items: center; gap: .38rem; }
+.dialog-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; margin-block: .8rem; }
+dialog { max-width: min(90vw,46rem); width: 100%; max-height: 88vh; border: 1px solid var(--line); border-radius: .75rem; padding: 1.1rem; color: var(--ink); }
+dialog::backdrop { background: #10223c90; }
+.toast { position: fixed; right: 1rem; bottom: 1rem; max-width: min(90vw,32rem); background: var(--deep); color: white; border-radius: .5rem; padding: .7rem .95rem; z-index: 2; }
+.mobile-toggle { display: none; }
+@media (max-width: 850px) { .split { grid-template-columns: 1fr; } }
+@media (max-width: 680px) {
+  .top { padding-inline: .9rem; }
+  .demo { display: none; }
+  .mobile-toggle { display: inline-block; color: white; background: transparent; border: 1px solid #aac1de; border-radius: .35rem; padding: .4rem .65rem; }
+  .shell { grid-template-columns: minmax(0,1fr); }
+  .sidebar { display: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar.open { display: block; }
+  .dialog-grid { grid-template-columns: 1fr; }
+  th,td { padding-inline: .38rem; }
+  .calendar div { min-height: 3rem; }
+}
+.map { position: relative; height: clamp(11rem,24vw,19rem); overflow: hidden; border-radius: .55rem; border: 1px solid #b4cbe4; background-color: #eef6fe; background-image: linear-gradient(#bad2ed66 1px,transparent 1px),linear-gradient(90deg,#bad2ed66 1px,transparent 1px); background-size: 12.5% 16.67%; }
+.map-pin { position: absolute; transform: translate(-50%,-50%); width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 1px var(--blue); color: #fff; }
+.map-pin:hover,.map-pin:focus-visible { z-index: 1; background: var(--deep); }
+.map-pin.home { display: grid; place-items: center; width: 23px; height: 23px; background: var(--ok); box-shadow: 0 0 0 1px var(--ok); font-weight: 750; font-size: 11px; }
+
+.check-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .9rem; }
+.check-tabs button { display: inline-flex; width: auto; border: 1px solid #aabcce; }
+.check-tabs button[aria-pressed=true] { background: var(--blue); color: var(--white); border-color: var(--blue); }
+.manual-row { margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: .45rem; }
+.manual-row legend { padding-inline: .25rem; }
+#manual-kind { max-width: 22rem; }
+#reminder-text { min-height: 9rem; }
+.dashboard-heading { margin: 1.2rem 0 .6rem; font-size: 1.22rem; }
+.snapshot-label { margin-bottom: .8rem; }
+.donut-layout { display: grid; grid-template-columns: minmax(8rem,.75fr) minmax(9rem,1.25fr); gap: .7rem 1rem; align-items: center; }
+.donut { background: var(--segments); aspect-ratio: 1; width: min(100%,9.5rem); justify-self: center; border-radius: 50%; display: grid; place-items: center; }
+.donut > div { display: grid; align-content: center; justify-items: center; border-radius: 50%; height: 69%; width: 69%; background: white; }
+.donut strong { font-size: 1.45rem; line-height: 1.15; }
+.donut small,.chart-legend small { color: var(--muted); font-size: .77rem; }
+.chart-legend { padding: 0; margin: 0; list-style: none; }
+.chart-legend li { display: grid; grid-template-columns: .62rem minmax(0,1fr) auto; gap: .5rem; align-items: start; padding: .22rem 0; border-bottom: 1px solid var(--line); }
+.chart-legend li:last-child { border: 0; }
+.swatch { margin-top: .38rem; width: .58rem; height: .58rem; border-radius: 50%; background: var(--swatch); }
+.column-chart { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: .34rem; text-align: center; }
+.column-well { height: 7rem; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: .2rem; border-bottom: 1px solid var(--line); }
+.column-well span { width: min(1.85rem,66%); background: #2457a7; display: block; border-radius: .2rem .2rem 0 0; }
+.column-point { font-size: .78rem; color: var(--muted); }
+.column-point b { color: var(--ink); }
+.comparison { display: grid; gap: .54rem; }
+.comparison .plan span { background: #92b1df; }
+.comparison .actual span { background: #2457a7; }
+.register-page { margin-top: .8rem; }
+@media (max-width: 375px) { .donut-layout { grid-template-columns: minmax(0,1fr); } }
+</style>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">↗</span><div><strong>VLU Mobility</strong><small>Staff tracker prototype</small></div></div>
+    <button class="mobile-toggle" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" type="button">Menu</button>
+    <div class="demo">Fictional records · Local demo</div>
+  </header>
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Workspace">
+      <nav id="nav" aria-label="Main"></nav>
+      <div class="side-note">This demo stores changes on this browser. Use fictional data.</div>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="editor" aria-labelledby="editor-title"><div id="dialog-body"></div></dialog>
+<script>
+'use strict';
+const Sheets = (() => {
+  const lead = value => /^[\s]*[=+@-]/.test(value) && !/^-\d+(?:\.\d+)?$/.test(value);
+  const csv = rows => rows.map(row => row.map(raw => {
+    const value = String(raw ?? '');
+    return '"' + (lead(value) ? "'" : '') + value.replaceAll('"','""') + '"';
+  }).join(',')).join('\r\n') + '\r\n';
+  function readCsv(text) {
+    const rows = [];
+    let row = [], value = '', quoted = false;
+    const clean = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < clean.length; i++) {
+      const char = clean[i], next = clean[i + 1];
+      if (quoted) {
+        if (char === '"' && next === '"') {
+          value += '"';
+          i++;
+        } else if (char === '"') quoted = false;
+        else value += char;
+      } else if (char === '"' && value === '') quoted = true;
+      else if (char === ',') {
+        row.push(value);
+        value = '';
+      } else if (char === '\r' || char === '\n') {
+        if (char === '\r' && next === '\n') i++;
+        row.push(value);
+        rows.push(row);
+        row = [];
+        value = '';
+      } else value += char;
+    }
+    if (quoted) throw new Error('The CSV has an unclosed quoted cell.');
+    if (row.length || value) rows.push([...row, value]);
+    return rows;
+  }
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const bytes = value => encoder.encode(value);
+  const view = array => new DataView(array.buffer, array.byteOffset, array.byteLength);
+  const xmlEscape = value => String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const contentLimit = 24 * 1024 * 1024;
+  function columnName(index) {
+    let name = '';
+    for (let i = index + 1; i; i = Math.floor((i - 1) / 26)) name = String.fromCharCode(65 + (i - 1) % 26) + name;
+    return name;
+  }
+  const crcTable = Uint32Array.from({length:256}, (_, value) => {
+    let crc = value;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+    return crc >>> 0;
+  });
+  const crc32 = data => (data.reduce((crc, byte) => (crc >>> 8) ^ crcTable[(crc ^ byte) & 255], 0xFFFFFFFF) ^ 0xFFFFFFFF) >>> 0;
+  // Write a small, uncompressed ZIP package. Spreadsheet cells use inline strings or numeric values.
+  function zip(files,type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+    const local = [], directory = [];
+    let offset = 0;
+    for (const [path, contents] of Object.entries(files)) {
+      const name = bytes(path), data = bytes(contents), checksum = crc32(data);
+      const header = new Uint8Array(30 + name.length), h = view(header);
+      h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true);
+      h.setUint16(12,33,true); h.setUint32(14,checksum,true);
+      h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
+      header.set(name,30);
+      const record = new Uint8Array(46 + name.length), d = view(record);
+      d.setUint32(0,0x02014b50,true); d.setUint16(4,20,true); d.setUint16(6,20,true);
+      d.setUint16(14,33,true); d.setUint32(16,checksum,true);
+      d.setUint32(20,data.length,true); d.setUint32(24,data.length,true);
+      d.setUint16(28,name.length,true); d.setUint32(42,offset,true);
+      record.set(name,46);
+      offset += header.length + data.length;
+      local.push(header,data);
+      directory.push(record);
+    }
+    const footer = new Uint8Array(22), f = view(footer);
+    f.setUint32(0,0x06054b50,true); f.setUint16(8,directory.length,true); f.setUint16(10,directory.length,true);
+    f.setUint32(12,directory.reduce((total, item) => total + item.length, 0),true); f.setUint32(16,offset,true);
+    return new Blob([...local,...directory,footer], {type});
+  }
+  function workbook(tabs) {
+    const root = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
+    const files = {
+      '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + tabs.map((_,i) => '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>',
+      '_rels/.rels': '<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml': '<workbook xmlns="'+root+'" xmlns:r="'+rel+'"><sheets>'+tabs.map(([title],i) => '<sheet name="'+xmlEscape(title)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships xmlns="'+pkg+'">'+tabs.map((_,i) => '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'
+    };
+    tabs.forEach(([,rows],i) => {
+      files['xl/worksheets/sheet'+(i+1)+'.xml'] = '<worksheet xmlns="'+root+'"><sheetData>'+rows.map((row,j) =>
+        '<row r="'+(j+1)+'">'+row.map((value,k) => {
+          const cell = columnName(k)+(j+1);
+          return typeof value === 'number' && Number.isFinite(value)
+            ? '<c r="'+cell+'"><v>'+value+'</v></c>'
+            : '<c r="'+cell+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(value ?? '')+'</t></is></c>';
+        }).join('')+'</row>').join('')+'</sheetData></worksheet>';
+    });
+    return zip(files);
+  }
+  function directory(array) {
+    if (array.length < 22) throw new Error('This file is too short to be an Excel workbook.');
+    const buffer = view(array);
+    let footer = array.length - 22;
+    while (footer >= Math.max(0, array.length - 65557) && buffer.getUint32(footer,true) !== 0x06054b50) footer--;
+    if (footer < Math.max(0, array.length - 65557)) throw new Error('This file is not an Excel workbook.');
+    const count = buffer.getUint16(footer+10,true);
+    if (count > 500) throw new Error('The workbook has too many parts for this demo.');
+    let at = buffer.getUint32(footer+16,true);
+    const entries = new Map();
+    for (let i = 0; i < count; i++) {
+      if (at+46 > footer || buffer.getUint32(at,true) !== 0x02014b50) throw new Error('The workbook directory is invalid.');
+      const size = buffer.getUint16(at+28,true);
+      const name = decoder.decode(array.subarray(at+46,at+46+size));
+      entries.set(name,{method:buffer.getUint16(at+10,true),compressed:buffer.getUint32(at+20,true),size:buffer.getUint32(at+24,true),offset:buffer.getUint32(at+42,true)});
+      at += 46 + size + buffer.getUint16(at+30,true) + buffer.getUint16(at+32,true);
+    }
+    return async name => {
+      const entry = entries.get(name);
+      if (!entry) return null;
+      const {method,compressed,size,offset} = entry;
+      if (size > contentLimit || offset+30 > array.length || buffer.getUint32(offset,true) !== 0x04034b50) throw new Error('A workbook part is invalid or exceeds the demo limit.');
+      const start = offset+30+buffer.getUint16(offset+26,true)+buffer.getUint16(offset+28,true);
+      if (start+compressed > array.length) throw new Error('A workbook part is incomplete.');
+      const data = array.subarray(start,start+compressed);
+      if (method === 0 && data.length === size) return decoder.decode(data);
+      if (method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('This browser cannot read this workbook. Save the sheet as CSV and try again.');
+      const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+      const streaming = new TextDecoder();
+      let expanded = 0, text = '';
+      for (;;) {
+        const {value,done} = await reader.read();
+        if (done) break;
+        expanded += value.byteLength;
+        if (expanded > size) {
+          await reader.cancel();
+          throw new Error('The workbook part exceeds its expected size.');
+        }
+        text += streaming.decode(value,{stream:true});
+      }
+      if (expanded !== size) throw new Error('The workbook part is incomplete.');
+      return text + streaming.decode();
+    };
+  }
+  const xml = text => {
+    if (!text || /<!DOCTYPE/i.test(text)) throw new Error('A required workbook part is missing or unsupported.');
+    const doc = new DOMParser().parseFromString(text,'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('The workbook contains invalid XML.');
+    return doc;
+  };
+  const nodes = (element,name) => [...element.getElementsByTagNameNS('*',name)];
+  const contents = element => nodes(element,'t').map(node => node.textContent).join('');
+  function worksheetRows(doc, shared) {
+    const result = [];
+    for (const row of nodes(doc,'row')) {
+      const position = (Number(row.getAttribute('r')) || result.length+1) - 1;
+      if (position >= 10001) throw new Error('Use a sheet of up to 10,000 data rows for this prototype.');
+      while (result.length < position) result.push([]);
+      const cells = [];
+      for (const cell of nodes(row,'c')) {
+        const name = /^[A-Z]+/.exec(cell.getAttribute('r') || '')?.[0];
+        const index = name ? [...name].reduce((value,char) => value*26+char.charCodeAt(0)-64,0)-1 : cells.length;
+        if (index >= 128) continue;
+        const type = cell.getAttribute('t');
+        const value = nodes(cell,'v')[0]?.textContent || '';
+        cells[index] = type === 's' ? shared[Number(value)] ?? '' : type === 'inlineStr' ? contents(cell) : value;
+
+      }
+      result.push(cells);
+    }
+    return result;
+  }
+  async function open(file) {
+    if (file.size > 8 * 1024 * 1024) throw new Error('Use a workbook smaller than 8 MB for this demo.');
+    if (/\.csv$/i.test(file.name)) return [{name:'CSV',rows:async () => readCsv(await file.text())}];
+    if (!/\.xlsx$/i.test(file.name)) throw new Error('Choose an .xlsx or .csv file.');
+    const get = directory(new Uint8Array(await file.arrayBuffer()));
+    const book = xml(await get('xl/workbook.xml'));
+    const relationships = new Map(nodes(xml(await get('xl/_rels/workbook.xml.rels')),'Relationship').map(node => [node.getAttribute('Id'),node.getAttribute('Target')]));
+    const strings = await get('xl/sharedStrings.xml');
+    const shared = strings ? nodes(xml(strings),'si').map(contents) : [];
+    const is1904 = ['true','1'].includes(nodes(book,'workbookPr')[0]?.getAttribute('date1904'));
+    return nodes(book,'sheet').map(sheet => {
+      const target = relationships.get(sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'));
+      const path = target?.startsWith('/') ? target.slice(1) : 'xl/' + target;
+      return {name:sheet.getAttribute('name'),dateOffset:is1904?1462:0,rows:async () => worksheetRows(xml(await get(path)),shared)};
+    });
+  }
+  function download(filename, contents) {
+    const url = URL.createObjectURL(contents instanceof Blob ? contents : new Blob([contents],{type:'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  return {csv,readCsv,workbook,open,download,directory,zip};
+})();
+if (typeof module !== 'undefined') module.exports = Sheets;
+</script>
+<script>
+'use strict';
+const Mobility = (() => {
+  const directions = ['Inbound', 'Outbound'];
+  const phases = ['Planning', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'];
+  const statuses = ['Nominated', 'Confirmed', 'In progress', 'Completed', 'Withdrawn'];
+  const agreementStatuses = ['Pending signature', 'Active', 'Expired'];
+  const visaPrograms = ['Exchange', 'Internship', 'Bachelor', 'Master'];
+  const visaDocuments = ['Not started', 'Requested', 'Received', 'Complete'];
+  const internshipStatuses = ['Awaiting match', 'Matched', 'In progress', 'Completed', 'Withdrawn'];
+  const today = () => new Date().toISOString().slice(0, 10);
+  function offset(days) {
+    const base = new Date(today() + 'T12:00:00Z');
+    base.setUTCDate(base.getUTCDate() + days);
+    return base.toISOString().slice(0, 10);
+  }
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value;
+  const key = value => String(value ?? '').trim().toLowerCase();
+  const id = (prefix, rows) => {
+    const greatest = Math.max(0, ...rows.map(row => Number(row.id?.split('-').at(-1)) || 0));
+    return prefix + '-' + String(greatest + 1).padStart(3, '0');
+  };
+  const layouts = {
+    students: ['Programme ID', 'Student ref', 'Student name', 'Home or host university', 'Status', 'Arrival', 'Departure', 'Follow-up', 'Notes'],
+    programs: ['Programme ID', 'Programme name', 'Direction', 'Partner', 'Country', 'Faculty', 'Format', 'Start', 'End', 'Planned students', 'Status', 'Coordinator', 'Revenue', 'Cost', 'Mode'],
+    agreements: ['Agreement ID', 'Partner', 'Country', 'Type', 'Signed', 'Expires', 'Status', 'Owner'],
+    visas: ['Student ref', 'Student name', 'Nationality', 'Faculty', 'Programme type', 'Visa expiry date', 'Document status', 'Follow-up', 'Notes'],
+    internships: ['Student ref', 'Student name', 'Nationality', 'Home university', 'Department', 'Position', 'Start', 'End', 'Status', 'Assigned supervisor', 'Notes']
+  };
+  const fields = {
+    students: ['programId', 'ref', 'name', 'institution', 'status', 'arrival', 'departure', 'followUp', 'notes'],
+    programs: ['id', 'name', 'direction', 'partner', 'country', 'faculty', 'format', 'start', 'end', 'planned', 'status', 'owner', 'revenue', 'cost', 'mode'],
+    agreements: ['id', 'partner', 'country', 'type', 'signed', 'expires', 'status', 'owner'],
+    visas: ['ref', 'name', 'nationality', 'faculty', 'programmeType', 'expiry', 'status', 'followUp', 'notes'],
+    internships: ['ref', 'name', 'nationality', 'institution', 'department', 'position', 'start', 'end', 'status', 'supervisor', 'notes']
+  };
+  const csvRows = (kind, rows) => [layouts[kind], ...rows.map(row => fields[kind].map(field => row[field] ?? ''))];
+  const headerKey = value => key(value).replace(/[^a-z0-9]/g, '');
+  const canonicalStatus = (value, menu) => menu.find(item => key(item) === key(value)) || value;
+  function excelDate(raw, dateOffset) {
+    if (/^\d+(?:\.0+)?$/.test(raw) && Number(raw) + dateOffset >= 25000 && Number(raw) + dateOffset <= 80000) {
+      return new Date(Date.UTC(1899, 11, 30) + (Number(raw) + dateOffset) * 86400000).toISOString().slice(0, 10);
+    }
+    return raw;
+  }
+  function validate(kind, row, data) {
+    const issues = [];
+    if (kind === 'students') {
+      if (!data.programs.some(item => key(item.id) === key(row.programId))) issues.push('Programme ID is unknown');
+      if (!row.ref) issues.push('Student reference is required');
+      if (!row.name) issues.push('Student name is required');
+      if (!statuses.includes(row.status)) issues.push('Choose a supported student status');
+    }
+    if (kind === 'programs') {
+      if (!row.name || !row.partner || !row.country || !row.faculty) issues.push('Name, partner, country and faculty are required');
+      if (!directions.includes(row.direction)) issues.push('Direction must be Inbound or Outbound');
+      if (!phases.includes(row.status)) issues.push('Choose a supported programme status');
+      if (!validDate(row.start) || !validDate(row.end)) issues.push('Enter start and end dates in YYYY-MM-DD');
+      if (row.planned === '' || !Number.isInteger(Number(row.planned)) || Number(row.planned) < 0) issues.push('Planned students must be a non-negative whole number');
+      if (['revenue', 'cost'].some(field => row[field] !== '' && (!Number.isFinite(Number(row[field])) || Number(row[field]) < 0))) issues.push('Revenue and cost must be non-negative numbers');
+      if (!['Onsite', 'Online'].includes(row.mode)) issues.push('Mode must be Onsite or Online');
+    }
+    if (kind === 'agreements') {
+      if (!row.partner || !row.country) issues.push('Partner and country are required');
+      if (!agreementStatuses.includes(row.status)) issues.push('Choose a supported agreement status');
+      if (row.status === 'Active' && !validDate(row.signed)) issues.push('An active agreement needs a signing date');
+    }
+    if (kind === 'visas' || kind === 'internships') {
+      if (!row.ref || !row.name) issues.push('Student reference and name are required');
+      if (kind === 'visas') {
+        if (!row.faculty || !visaPrograms.includes(row.programmeType)) issues.push('Faculty and a supported programme type are required');
+        if (row.expiry && !validDate(row.expiry)) issues.push('Visa expiry date must use YYYY-MM-DD');
+        if (!visaDocuments.includes(row.status)) issues.push('Choose a supported document status');
+      } else {
+        if (!row.department || !row.position) issues.push('Department and position are required');
+        if (!validDate(row.start)) issues.push('Internship start must use YYYY-MM-DD');
+        if (!internshipStatuses.includes(row.status)) issues.push('Choose a supported internship status');
+      }
+    }
+    for (const [start, end] of [['arrival', 'departure'], ['start', 'end'], ['signed', 'expires']]) {
+      if (!(start in row)) continue;
+      if (row[start] && !validDate(row[start])) issues.push(start + ' must use YYYY-MM-DD');
+      if (row[end] && !validDate(row[end])) issues.push(end + ' must use YYYY-MM-DD');
+      if (validDate(row[start]) && validDate(row[end]) && row[end] < row[start]) issues.push(end + ' cannot be before ' + start);
+    }
+    return [...new Set(issues)];
+  }
+  function stage(kind, grid, data, dateOffset = 0) {
+    if (!fields[kind]) throw new Error('Select a record type.');
+    const expected = layouts[kind].map(headerKey);
+    const essentials = {
+      students: ['Programme ID', 'Student ref', 'Student name', 'Status'],
+      programs: ['Programme name', 'Direction', 'Partner', 'Country', 'Faculty', 'Start', 'End', 'Planned students', 'Status'],
+      agreements: ['Partner', 'Country', 'Status'],
+      visas: ['Student ref', 'Student name', 'Faculty', 'Programme type', 'Visa expiry date', 'Document status'],
+      internships: ['Student ref', 'Student name', 'Department', 'Position', 'Start', 'Status']
+    }[kind];
+    const first = grid.findIndex(line => essentials.every(label => line.some(cell => headerKey(cell) === headerKey(label))));
+    if (first < 0 || first > 10) throw new Error('Expected these headers: ' + essentials.join(', ') + '. Use the template for the selected record type.');
+    const indices = expected.map(label => grid[first].findIndex(cell => headerKey(cell) === label));
+    const seen = new Set(data[kind].map(row => identity(kind, row)));
+    return grid.slice(first + 1).flatMap((line, index) => {
+      if (!line.some(value => String(value ?? '').trim())) return [];
+      const record = Object.fromEntries(fields[kind].map((field, i) => [field, String(line[indices[i]] ?? '').trim()]));
+      for (const field of ['arrival', 'departure', 'start', 'end', 'signed', 'expires', 'expiry']) {
+        if (field in record) record[field] = excelDate(record[field], dateOffset);
+      }
+      record.status = canonicalStatus(record.status, {students: statuses, programs: phases, agreements: agreementStatuses, visas: visaDocuments, internships: internshipStatuses}[kind]);
+      if (kind === 'visas') record.programmeType = canonicalStatus(record.programmeType,visaPrograms);
+      if (kind === 'students') record.programId = data.programs.find(item => key(item.id) === key(record.programId))?.id || record.programId;
+      if (kind === 'programs') {
+        record.direction = canonicalStatus(record.direction, directions);
+        record.mode = canonicalStatus(record.mode || 'Onsite', ['Onsite', 'Online']);
+      }
+      const issues = validate(kind, record, data);
+      const unique = identity(kind, record);
+      if (unique && seen.has(unique)) issues.push('Duplicate of an existing row or an earlier valid row');
+      if (!issues.length && unique) seen.add(unique);
+      return [{ line: first + index + 2, record, issues }];
+    });
+  }
+  function identity(kind, row) {
+    if (kind === 'students') return key(row.programId) + ':' + key(row.ref);
+    if (kind === 'visas') return key(row.ref);
+    if (kind === 'internships') return key(row.ref) + ':' + row.start;
+    return key(row.id);
+  }
+  function agreementPhase(agreement, date = today()) {
+    if (agreement.status === 'Expired' || (agreement.expires && agreement.expires < date)) return 'Expired';
+    if (agreement.status === 'Pending signature') return 'Pending signature';
+    const horizon = new Date(date + 'T12:00:00Z');
+    const day = horizon.getUTCDate();
+    horizon.setUTCDate(1);
+    horizon.setUTCMonth(horizon.getUTCMonth() + 6);
+    const lastDay = new Date(Date.UTC(horizon.getUTCFullYear(), horizon.getUTCMonth() + 1, 0)).getUTCDate();
+    horizon.setUTCDate(Math.min(day, lastDay));
+    if (agreement.expires && agreement.expires <= horizon.toISOString().slice(0,10)) return 'Expiring soon';
+    return 'Active';
+  }
+  function totals(programs, students) {
+    const all = new Set(programs.map(p => p.id));
+    const counted = programs.filter(p => p.status !== 'Cancelled' && p.mode !== 'Online');
+    const programById = new Map(counted.map(p => [p.id,p]));
+    const roster = students.filter(s => all.has(s.programId));
+    const eligible = roster.filter(s => programById.has(s.programId));
+    const actual = eligible.filter(s => ['In progress','Completed'].includes(s.status));
+    const byDirection = direction => ({
+      planned: counted.filter(p => p.direction === direction).reduce((sum,p) => sum + Number(p.planned),0),
+      actual: actual.filter(s => programById.get(s.programId).direction === direction).length
+    });
+    return { roster, eligible, actual, inbound: byDirection('Inbound'), outbound: byDirection('Outbound') };
+  }
+  function seed() {
+    const p = (suffix, name, direction, partner, country, faculty, format, start, end, planned, status, owner, cost, revenue, mode = 'Onsite') =>
+      ({id:'P-'+suffix,name,direction,partner,country,faculty,format,start:offset(start),end:offset(end),planned,status,owner,cost,revenue,mode});
+    const programs = [
+      p('001','Mekong design studio','Inbound','Rivergate Institute','Thailand','Design','Short-term',-5,9,8,'Ongoing','Demo · Design team',18,24),
+      p('002','Spring business exchange','Outbound','Eastbridge University','Japan','Business','Semester',24,106,6,'Confirmed','Demo · Business team',14,0),
+      p('003','Digital cities workshop','Inbound','Cedar Coast University','Malaysia','Engineering','Workshop',8,13,5,'Planning','Demo · Engineering team',5,7),
+      p('004','Sustainable tourism visit','Outbound','Rivergate Institute','Thailand','Hospitality','Study tour',-34,-22,4,'Completed','Demo · Hospitality team',10,0),
+      p('005','Virtual research seminar','Inbound','Northbay College','Singapore','Engineering','Online exchange',-12,1,12,'Ongoing','Demo · Engineering team',2,0,'Online'),
+      p('006','Arts and heritage visit','Inbound','Cedar Coast University','Malaysia','Design','Study tour',32,43,6,'Cancelled','Demo · Design team',0,0)
+    ];
+    programs[5].cancelReason = 'Demo example: partner changed its calendar';
+    const entries = [
+      ['P-001','S-01','Sample Student 01','In progress',''],
+      ['P-001','S-02','Sample Student 02','In progress','Confirm local orientation attendance'],
+      ['P-001','S-03','Sample Student 03','Confirmed','Arrival date missing'],
+      ['P-002','S-04','Sample Student 04','Nominated','Confirm host acceptance'],
+      ['P-002','S-05','Sample Student 05','Confirmed',''],
+      ['P-002','S-06','Sample Student 06','Withdrawn',''],
+      ['P-003','S-07','Sample Student 07','Nominated','Check document checklist'],
+      ['P-004','S-08','Sample Student 08','Completed',''],
+      ['P-004','S-09','Sample Student 09','Completed',''],
+      ['P-005','S-10','Sample Student 10','In progress','']
+    ];
+    const students = entries.map(([programId, ref, name, status, followUp], index) => {
+      const program = programs.find(row => row.id === programId);
+      return {id:'S-'+String(index+1).padStart(3,'0'),programId,ref,name,status,followUp,
+        institution:program.partner,arrival:['In progress','Completed'].includes(status)?program.start:'',
+        departure:status==='Completed'?program.end:'',notes:''};
+    });
+    return expandSample({programs,students,tasks:[
+      {id:'T-001',programId:'P-001',title:'Confirm orientation attendance',due:offset(3),owner:'Demo · Design team',done:false},
+      {id:'T-002',programId:'P-002',title:'Check nominations with partner',due:offset(6),owner:'Demo · Business team',done:false},
+      {id:'T-003',programId:'P-004',title:'Collect final participation count',due:offset(-18),owner:'Demo · Hospitality team',done:true}
+    ],agreements:[
+      {id:'A-001',partner:'Rivergate Institute',country:'Thailand',type:'Semester',signed:offset(-400),expires:offset(74),status:'Active',owner:'Demo · Partnerships'},
+      {id:'A-002',partner:'Eastbridge University',country:'Japan',type:'Exchange',signed:offset(-90),expires:offset(500),status:'Active',owner:'Demo · Partnerships'},
+      {id:'A-003',partner:'Northbay College',country:'Singapore',type:'Research',signed:'',expires:'',status:'Pending signature',owner:'Demo · Partnerships'}
+    ],queue:null,faculties:['Business','Design','Engineering','Hospitality']});
+  }
+  const samples = [
+    {id:'P-101',name:'International design exchange',direction:'Inbound',partner:'Rivergate Institute',country:'Thailand',faculty:'Design',format:'Semester',start:offset(-32),end:offset(68),planned:24,status:'Ongoing',owner:'Demo · Design team',cost:12,revenue:18,mode:'Onsite'},
+    {id:'P-102',name:'Engineering exchange cohort',direction:'Inbound',partner:'Cedar Coast University',country:'Malaysia',faculty:'Engineering',format:'Semester',start:offset(-18),end:offset(80),planned:30,status:'Ongoing',owner:'Demo · Engineering team',cost:24,revenue:30,mode:'Onsite'},
+    {id:'P-103',name:'Research and business exchange',direction:'Inbound',partner:'Northbay College',country:'Singapore',faculty:'Business',format:'Semester',start:offset(-7),end:offset(91),planned:28,status:'Ongoing',owner:'Demo · Business team',cost:18,revenue:24,mode:'Onsite'},
+    {id:'P-104',name:'Partner internship cohort',direction:'Outbound',partner:'Eastbridge University',country:'Japan',faculty:'Hospitality',format:'Internship',start:offset(14),end:offset(77),planned:24,status:'Confirmed',owner:'Demo · Hospitality team',cost:9,revenue:0,mode:'Onsite'}
+  ];
+  const cohortStatus = ['Nominated','Confirmed','In progress','In progress','Completed','Confirmed','Withdrawn','In progress'];
+  function expandSample(data) {
+    if (data.checkInVersion === 1) return data;
+    const reservedIds = new Set(data.programs.map(p=>key(p.id)));
+    const samplePrograms = samples.map(sample => {
+      const live = data.programs.find(p=>key(p.id)===key(sample.id));
+      if (live?.name === sample.name) return live;
+      const copy = {...sample};
+      if (live) {
+        copy.id = id('P',data.programs);
+        while (reservedIds.has(key(copy.id))) copy.id = 'P-'+String(Number(copy.id.slice(2))+1);
+      }
+      data.programs.push(copy);
+      reservedIds.add(key(copy.id));
+      return copy;
+    });
+    const visas = data.visas || [];
+    const internships = data.internships || [];
+    const known = new Set(data.students.map(row=>identity('students',row)));
+    const nationalities = ['Thai','Malaysian','Singaporean','Japanese','Vietnamese','French','Indonesian','Korean'];
+    const expiryOffsets = [-19,-4,0,8,22,37,55,71,88,104,138];
+    for (let index=0;index<90;index++) {
+      const program=samplePrograms[index % samplePrograms.length];
+      const ref='DEMO-'+String(index+11).padStart(3,'0');
+      const name='Sample Student '+String(index+11).padStart(3,'0');
+      let status=cohortStatus[(index+Math.floor(index/4)) % cohortStatus.length];
+      if (program.direction==='Outbound' && ['In progress','Completed'].includes(status)) status='Confirmed';
+      const actual=['In progress','Completed'].includes(status);
+      const student={id:id('S',data.students),programId:program.id,ref,name,status,institution:program.partner,
+        arrival:actual?program.start:'',departure:status==='Completed'?offset(-1):'',
+        followUp:index%9===0 && status!=='Withdrawn'?'Confirm intake checklist':'',notes:''};
+      if (!known.has(identity('students',student))) data.students.push(student);
+      const nationality=program.direction==='Outbound'?'Vietnamese':nationalities[index%nationalities.length];
+      if (program.direction==='Inbound') {
+        visas.push({id:id('V',visas),ref,name,nationality,faculty:program.faculty,
+          programmeType:index%7===0?'Internship':visaPrograms[(index+Math.floor(index/4))%visaPrograms.length],
+          expiry:index%16===0?'':offset(expiryOffsets[index%expiryOffsets.length]),
+          status:visaDocuments[index%visaDocuments.length],
+          followUp:index%5===0?'Check supporting documents':'',notes:''});
+      }
+      if (program.direction==='Outbound' || index%7===0) {
+        const placement=internshipStatuses[(index+Math.floor(index/4))%internshipStatuses.length];
+        internships.push({id:id('I',internships),ref,name,nationality,institution:program.partner,
+          department:program.faculty,position:['Programme assistant','Research intern','Design intern','Operations intern'][index%4],
+          start:offset(placement==='Completed'?-58:placement==='In progress'?-11:7+index%22),
+          end:offset(placement==='Completed'?-2:35+index%40),
+          status:placement,supervisor:placement==='Awaiting match'?'':'Demo · '+program.faculty+' supervisor',notes:''});
+      }
+    }
+    return {...data,visas,internships,checkInVersion:1};
+  }
+  function daysUntil(value, date = today()) {
+    return validDate(value) && validDate(date) ? Math.round((Date.parse(value)-Date.parse(date))/86400000) : null;
+  }
+  function expiryStatus(value, date = today()) {
+    const days=daysUntil(value,date);
+    if (days===null) return 'Date missing';
+    if (days<0) return 'Expired';
+    if (days<=30) return 'Within 30 days';
+    if (days<=60) return '31–60 days';
+    if (days<=90) return '61–90 days';
+    return 'Over 90 days';
+  }
+  return {directions,phases,statuses,agreementStatuses,visaPrograms,visaDocuments,internshipStatuses,
+    today,offset,validDate,key,id,layouts,fields,csvRows,validate,stage,identity,agreementPhase,totals,
+    seed,expandSample,daysUntil,expiryStatus};
+})();
+if (typeof module !== 'undefined') module.exports = Mobility;
+</script>
+<script>
+'use strict';
+// The fictional practice-roster.xlsx bundled for the offline demo.
+const practiceWorkbook = 'UEsDBBQAAAAAAAAAIQA9KLJo9gEAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDxUeXBlcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9jb250ZW50LXR5cGVzIj48RGVmYXVsdCBFeHRlbnNpb249InhtbCIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3htbCIvPjxEZWZhdWx0IEV4dGVuc2lvbj0icmVscyIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1wYWNrYWdlLnJlbGF0aW9uc2hpcHMreG1sIi8+PE92ZXJyaWRlIFBhcnROYW1lPSIveGwvd29ya2Jvb2sueG1sIiBDb250ZW50VHlwZT0iYXBwbGljYXRpb24vdm5kLm9wZW54bWxmb3JtYXRzLW9mZmljZWRvY3VtZW50LnNwcmVhZHNoZWV0bWwuc2hlZXQubWFpbit4bWwiLz48T3ZlcnJpZGUgUGFydE5hbWU9Ii94bC93b3Jrc2hlZXRzL3NoZWV0MS54bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtb2ZmaWNlZG9jdW1lbnQuc3ByZWFkc2hlZXRtbC53b3Jrc2hlZXQreG1sIi8+PC9UeXBlcz5QSwMEFAAAAAAAAAAhAP5bhnLwAAAA8AAAAAsAAABfcmVscy8ucmVsczxSZWxhdGlvbnNoaXBzIHhtbG5zPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvcGFja2FnZS8yMDA2L3JlbGF0aW9uc2hpcHMiPjxSZWxhdGlvbnNoaXAgSWQ9InJJZDEiIFR5cGU9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMvb2ZmaWNlRG9jdW1lbnQiIFRhcmdldD0ieGwvd29ya2Jvb2sueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQUAAAAAAAAACEAQCPFaewAAADsAAAADwAAAHhsL3dvcmtib29rLnhtbDx3b3JrYm9vayB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3NwcmVhZHNoZWV0bWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48c2hlZXRzPjxzaGVldCBuYW1lPSJTdHVkZW50IHJvc3RlciIgc2hlZXRJZD0iMSIgcjppZD0icklkMSIvPjwvc2hlZXRzPjwvd29ya2Jvb2s+UEsDBBQAAAAAAAAAIQC2VKrP8QAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHM8UmVsYXRpb25zaGlwcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9yZWxhdGlvbnNoaXBzIj48UmVsYXRpb25zaGlwIElkPSJySWQxIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3dvcmtzaGVldCIgVGFyZ2V0PSJ3b3Jrc2hlZXRzL3NoZWV0MS54bWwiLz48L1JlbGF0aW9uc2hpcHM+UEsDBBQAAAAAAAAAIQAACMOnOg0AADoNAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sPHdvcmtzaGVldCB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3NwcmVhZHNoZWV0bWwvMjAwNi9tYWluIj48c2hlZXREYXRhPjxyb3cgcj0iMSI+PGMgcj0iQTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlByb2dyYW1tZSBJRDwvdD48L2lzPjwvYz48YyByPSJCMSIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+U3R1ZGVudCByZWY8L3Q+PC9pcz48L2M+PGMgcj0iQzEiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlN0dWRlbnQgbmFtZTwvdD48L2lzPjwvYz48YyByPSJEMSIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+SG9tZSBvciBob3N0IHVuaXZlcnNpdHk8L3Q+PC9pcz48L2M+PGMgcj0iRTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlN0YXR1czwvdD48L2lzPjwvYz48YyByPSJGMSIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+QXJyaXZhbDwvdD48L2lzPjwvYz48YyByPSJHMSIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+RGVwYXJ0dXJlPC90PjwvaXM+PC9jPjxjIHI9IkgxIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Gb2xsb3ctdXA8L3Q+PC9pcz48L2M+PGMgcj0iSTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPk5vdGVzPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMiI+PGMgcj0iQTIiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlAtMDAxPC90PjwvaXM+PC9jPjxjIHI9IkIyIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5SWC0xPC90PjwvaXM+PC9jPjxjIHI9IkMyIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5EZW1vIGltcG9ydDwvdD48L2lzPjwvYz48YyByPSJEMiIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+RXhhbXBsZTwvdD48L2lzPjwvYz48YyByPSJFMiIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+Q29uZmlybWVkPC90PjwvaXM+PC9jPjxjIHI9IkYyIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4yMDI3LTAyLTEyPC90PjwvaXM+PC9jPjxjIHI9IkcyIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj48L3Q+PC9pcz48L2M+PGMgcj0iSDIiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjwvdD48L2lzPjwvYz48YyByPSJJMiIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+PC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMyI+PGMgcj0iQTMiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlAtMDAxPC90PjwvaXM+PC9jPjxjIHI9IkIzIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5SWC0xPC90PjwvaXM+PC9jPjxjIHI9IkMzIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5EdXBsaWNhdGU8L3Q+PC9pcz48L2M+PGMgcj0iRDMiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkV4YW1wbGU8L3Q+PC9pcz48L2M+PGMgcj0iRTMiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkNvbmZpcm1lZDwvdD48L2lzPjwvYz48YyByPSJGMyIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+PC90PjwvaXM+PC9jPjxjIHI9IkczIiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj48L3Q+PC9pcz48L2M+PGMgcj0iSDMiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjwvdD48L2lzPjwvYz48YyByPSJJMyIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+PC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iNCI+PGMgcj0iQTQiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlAtMDAxPC90PjwvaXM+PC9jPjxjIHI9IkI0IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5SWC0yPC90PjwvaXM+PC9jPjxjIHI9IkM0IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5CYWQgZGF0ZXM8L3Q+PC9pcz48L2M+PGMgcj0iRDQiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkV4YW1wbGU8L3Q+PC9pcz48L2M+PGMgcj0iRTQiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkNvbmZpcm1lZDwvdD48L2lzPjwvYz48YyByPSJGNCIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MjAyNy0wMi0zMDwvdD48L2lzPjwvYz48YyByPSJHNCIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+PC90PjwvaXM+PC9jPjxjIHI9Ikg0IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj48L3Q+PC9pcz48L2M+PGMgcj0iSTQiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjUiPjxjIHI9IkE1IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5QLVVOS05PV048L3Q+PC9pcz48L2M+PGMgcj0iQjUiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlJYLTM8L3Q+PC9pcz48L2M+PGMgcj0iQzUiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlVua25vd24gcHJvZ3JhbW1lPC90PjwvaXM+PC9jPjxjIHI9IkQ1IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5FeGFtcGxlPC90PjwvaXM+PC9jPjxjIHI9IkU1IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Db25maXJtZWQ8L3Q+PC9pcz48L2M+PGMgcj0iRjUiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjwvdD48L2lzPjwvYz48YyByPSJHNSIgdD0iaW5saW5lU3RyIj48aXM+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+PC90PjwvaXM+PC9jPjxjIHI9Ikg1IiB0PSJpbmxpbmVTdHIiPjxpcz48dCB4bWw6c3BhY2U9InByZXNlcnZlIj48L3Q+PC9pcz48L2M+PGMgcj0iSTUiIHQ9ImlubGluZVN0ciI+PGlzPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjwvdD48L2lzPjwvYz48L3Jvdz48L3NoZWV0RGF0YT48L3dvcmtzaGVldD5QSwECFAAUAAAAAAAAACEAPSiyaPYBAAD2AQAAEwAAAAAAAAAAAAAAAAAAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUABQAAAAAAAAAIQD+W4Zy8AAAAPAAAAALAAAAAAAAAAAAAAAAACcCAABfcmVscy8ucmVsc1BLAQIUABQAAAAAAAAAIQBAI8Vp7AAAAOwAAAAPAAAAAAAAAAAAAAAAAEADAAB4bC93b3JrYm9vay54bWxQSwECFAAUAAAAAAAAACEAtlSqz/EAAADxAAAAGgAAAAAAAAAAAAAAAABZBAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAAUAAAAAAAAACEAAAjDpzoNAAA6DQAAGAAAAAAAAAAAAAAAAACCBQAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsFBgAAAAAFAAUARQEAAPISAAAAAA==';
+</script>
+<script>
+'use strict';
+
+const MobilityAnalytics = (() => {
+  const model = typeof module === 'undefined' ? Mobility : require('./model.js');
+  const expiryBands = ['Expired','Within 30 days','31–60 days','61–90 days','Over 90 days','Date missing'];
+  const durations = ['1–30 days','31–60 days','61–90 days','Over 90 days','No end date'];
+  const colours = ['#2457a7','#168074','#bd641d','#7256a8','#477a38','#9e4164','#5c748b','#b58a24'];
+
+  function group(rows, label) {
+    const counts = new Map();
+    for (const row of rows) {
+      const name = label(row) || 'Unspecified';
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return counts;
+  }
+
+  const ordered = (counts, keys) => keys.map(key => [key,counts.get(key) || 0]);
+  const ranked = counts => [...counts].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  function top(rows, limit = 6) {
+    if (rows.length <= limit) return rows;
+    return [...rows.slice(0,limit), ['Other categories',rows.slice(limit).reduce((sum,[,value]) => sum+value,0)]];
+  }
+
+  function monthSeries(rows, dateOf, asOf) {
+    const counts = group(rows, row => dateOf(row)?.slice(0,7));
+    const first = new Date(asOf.slice(0,7)+'-01T12:00:00Z');
+    return Array.from({length:6}, (_,index) => {
+      const current = new Date(first);
+      current.setUTCMonth(first.getUTCMonth()+index);
+      const key = current.toISOString().slice(0,7);
+      const label = new Intl.DateTimeFormat('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'}).format(current);
+      return [label, counts.get(key) || 0];
+    });
+  }
+
+  function duration(row) {
+    const difference = model.daysUntil(row.end,row.start);
+    return difference === null || difference < 0 ? null : difference+1;
+  }
+
+  function durationBand(days) {
+    if (days === null) return durations[4];
+    return durations[days<=30?0:days<=60?1:days<=90?2:3];
+  }
+
+  function visas(rows, asOf = model.today()) {
+    const days = row => model.daysUntil(row.expiry,asOf);
+    const risk = rows.filter(row => days(row) !== null && days(row)<=30);
+    const byExpiry = group(rows,row=>model.expiryStatus(row.expiry,asOf));
+    return {
+      count:rows.length,
+      expired:byExpiry.get('Expired') || 0,
+      dueSoon:byExpiry.get('Within 30 days') || 0,
+      missing:byExpiry.get('Date missing') || 0,
+      expiry:ordered(byExpiry,expiryBands),
+      documents:ordered(group(rows,row=>row.status),model.visaDocuments),
+      atRiskByFaculty:ranked(group(risk,row=>row.faculty)),
+      byProgramme:ranked(group(rows,row=>row.programmeType)),
+      upcoming:monthSeries(rows.filter(row=>days(row)!==null&&days(row)>=0),row=>row.expiry,asOf)
+    };
+  }
+
+  function internships(rows) {
+    const statusCounts=group(rows,row=>row.status);
+    let durationDays=0, dated=0;
+    for (const row of rows) {
+      const value = duration(row);
+      if (value!==null) { durationDays+=value; dated++; }
+    }
+    return {
+      count:rows.length,
+      awaiting:statusCounts.get('Awaiting match') || 0,
+      ongoing:statusCounts.get('In progress') || 0,
+      completed:statusCounts.get('Completed') || 0,
+      avg:dated ? Math.round(durationDays/dated) : null,
+      status:ordered(statusCounts,model.internshipStatuses),
+      departments:ranked(group(rows,row=>row.department)),
+      nationalities:ranked(group(rows,row=>row.nationality)),
+      positions:ranked(group(rows,row=>row.position)),
+      durations:ordered(group(rows,row=>durationBand(duration(row))),durations)
+    };
+  }
+
+  function datasets(data, asOf = model.today()) {
+    const clean = value => String(value??'').trim();
+    const totals=model.totals(data.programs,data.students);
+    const programmeRows=[
+      ['direction','programmes','planned_students','actual_students','snapshot_date','roster_rows','open_followups'],
+      ...model.directions.map(direction=>{
+        const records=data.programs.filter(row=>row.direction===direction);
+        const programmeIds=new Set(records.map(row=>row.id));
+        const roster=data.students.filter(row=>programmeIds.has(row.programId));
+        const summary=totals[direction.toLowerCase()];
+        return [direction,records.length,summary.planned,summary.actual,asOf,roster.length,roster.filter(row=>row.followUp&&row.status!=='Withdrawn').length];
+      })
+    ];
+    return [
+      ['Mobility summary',programmeRows],
+      ['Visa metrics',[
+        ['snapshot_date','faculty','programme_type','nationality','expiry_date','expiry_band','days_until_expiry','document_status','expired','due_next_30_days','at_risk_30_days','missing_expiry'],
+        ...data.visas.map(row=>{
+          const days=model.daysUntil(row.expiry,asOf);
+          return [asOf,clean(row.faculty),clean(row.programmeType),clean(row.nationality),row.expiry||'',
+            model.expiryStatus(row.expiry,asOf),days??'',row.status,Number(days!==null&&days<0),
+            Number(days!==null&&days>=0&&days<=30),Number(days!==null&&days<=30),Number(days===null)];
+        })
+      ]],
+      ['Internship metrics',[
+        ['snapshot_date','department','position','nationality','start_date','end_date','status','duration_days','duration_band','supervisor_assigned'],
+        ...data.internships.map(row=>{
+          const days=duration(row);
+          return [asOf,clean(row.department),clean(row.position),clean(row.nationality),row.start||'',row.end||'',
+            row.status,days??'',durationBand(days),Number(Boolean(row.supervisor))];
+        })
+      ]]
+    ];
+  }
+
+  return {colours,visas,internships,datasets,top};
+})();
+if (typeof module !== 'undefined') module.exports = MobilityAnalytics;
+</script>
+<script>
+'use strict';
+// Bundled offline copy of the fictional Power BI project.
+const fictionalPowerBiProject = 'UEsDBBQAAAAIAGR7nl2/TcSWKgAAAC0AAAAjAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJLy5naXRpZ25vcmXT0tLXK0jK1E9OTM5I1UtMSuPSgork5Ccn5gSnlpRk5qUX62UV5+dxAQBQSwMEFAAAAAgAZHueXZ9E74uAAwAAIQcAACIAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvUkVBRE1FLm1krVRLjiQ1EN3XKULqDZPqqkKMhBBL1DOaRjDToocZiRELZzqy05TTYWxnVdcFOMBchj1H4SS8cFZWQfNZsenOsh3xIt6LeFf07pvv6b6YHQ/iLSe6kwP+fnVLiaOkslq9eCzJdIXKwJQHk9i0numH2zsywdKOOdarchCKSX5iPO1rqkwtZ2eZmuYJyCa2LjbNht5EDog2CHFI6gIZ6qaUOBTaI4OTQNIjwbmqG867IpFw8d4FK4esee7ZK27TvJKR6fdfPtJ33CfOQ9Poy96lXEgqmJAXY2vJPLZsLVvcdwVQxlMOJuZByobe4sHSz2AyBSF+LJzqK5lSx9RJCFwjSRLSdrg6SNq1IjuKpgyb1erqit65bOgtONy58LBavXQeaag9otyXppt8OTbNtfaY5CGZEQ2UY+T57Ea6aVQ2cjFlynoIqKZ58RhdOlILCbT/Wqx5UIHACO0VsZMplIz3INJODD07SRYHU+xkRCnoB0kc42h0OeuJNUV/2r+iXlM/16nCejmsp1hJvK4TUJmcyxkllIFajMgOyoS5ruefrq050qGqBYk7P1nO8zid2K648+u/I3WYuXKJq1DQ7NROLWH51jZdqKkDxAI0Mh/zLMNtUPXy4OK/iHHDEUja90kPbzp+Qn7TvDbzqLhZtqoGRhsl1u7/QY14zrNIMprSDcr3wq+EB9Hf56c4M9BNk9gpVciZ7TO5WYte4sOlKKh37mMOWRJs6Ob0dSqEWoFcyta8IPrYm6xyHMHZe4dbjH1fOQLTMXrHUB0SzNv2+RfzqJ34x7JpiqZ5/hlkOLN9aepETmKCjWjqXKApiAlm1LlL3OMydPoNYrFfRZ3HcjHO50XaUSz7meV2CtZjGJZFrREO3EjgJ7ssfe8dTtXMdpBcK3WlzhNs7rK3iUejPrQHZHW6HpUorOVRNnSLkHnT2Wq4FfQB+2JUgZ4FT12mDPHsxUprxWSmIlDeIdgrv392GLU/TIrJGXHfui5Jlr7Q1/dvXtN9N6Am7AF3uzx7ps5KuYRX5tTulvMKOKs/5eUwe9epjrk47xHx8+RUiUAc7LrIGv9mECX6PwwXpX84X9+dGlgso87Xj58MpcT85Xbr2aSwGZeGNnCeLYf1lLdRM6xbt7W8Zw9vTttTN/n8sVbv2js+PKPffqUPr+AfZ2A1IMzkmcHa8v8GDEMymcuz1R9QSwMEFAAAAAgAKXueXZvO/7UwAQAA7AIAAF0AAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy9wYWdlLmpzb259kDFPwzAQhff8iiggdYE4rcpANyQUCQkBQ8WCGFznmlxJbOvsAlXV/845qdSStJ3s+947n99tozhOrp2qoJHJLE4q762bCVHAN9TGAqUNKjLOLH2qTCNWzujbzu7EUi4IlUAPjSCwhjz3LVGjR6OFlSWISTpOM9E1pKE5uQkTtWwgjHvSHki7Cu2cpPpCXXZ6gc7WcvMysMUnfa82TAzOHP3cvPHkTv/BwlfMx9Np1oIKsKw8k/usA2axAuUdky2XDBb8fklmrQtmHy2L91qrWwpr8QiHnr2iTG2oBxk7U2MxwGf9rQS/9rTC2jPvm2R9RmbDu6zX7dpGV/kkv8sfRskJ427A+uR/fVztbo5ze5LaWUmg1WYY/0yUizEOEbLH/t8v/Crq37rzMwq3XfQHUEsDBBQAAAAIACl7nl0pJuUypAIAAFsNAABvAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9jaGFydF8xL3Zpc3VhbC5qc29u3VZbb9owFH7nVyBvEi+McNm6qm8TXaVJm+jGVGmaqsk4J8SdY2fHDi2t+O+zEwJJCBTUMk3lKT6Xz+f4OxceGs0mea1ZCBElZ00SGhPrM8/zYQZCxYCdiDNUWgWmw1Tk3Wgl32Tm2gvoBDnzuIHIQ4gVGusXcMkNV9KbcZ1QMVTSUC4BvX7nfafrZb4dh0Pa7nJJI3A3s5Ci+dXLhLHSKYhVPNizldzZz/5JOzvM7WEw6C5P9/bU69rf8nzLfRNa2clpbh8Cn4YmRciNDJ2M0AfMfa10kV6dhb2+ODt/n8dplBOKQxcoWcL8SQDnK+NcMDbUQEFq5UMrmaqSbSqPUd0Ac7lqq/pZUDVLhqlxwEH4FYQcX4kkkrU6q/14FyNoXXzRDZuxSpDBNwi2mjggabhxSZBP0gBKHfJYk1rrRY100a6L7hJdpWWwl4IyiECapraPmNRgV3E3MDMOskSKYXY2sDc8JTV8Bl8L/o/7UOZ8rK3BBErKYqTXq+9CvOTHscrhC1CdILygejhOJRxWA5UYtvDbqERDtJ2M56vBWJ4LTldhuvzYW1ne1fKPE7wHvfuTu0ltDbEHtXkZsYJGfI5ZkzioD5qB9LmcFjHW/teFduPa0kATYcbZqxc6NnNYXkQqu2s0cU2pi3N+QtnvKapE+iX2qs3sEuagN96Y6FDd1pEKlrh6Sj/bPYuFzVRRX1GRpCvKJbVHr+x8YKaEqgvDlqvgW0bONp/dae2RWjm91quL9Nc6YMo88TUMUqljiiBZdX+n+qdz1j0/mLHaYs+/VkVPbAcLeIklauDOHCe61nraLadTTa0dFmxgJ8nwf+6p3rv+6WD4D3vKvciY39f9Q3kGCntvn7uhSuvBRy7EBRc2mJEJAa/SdaHXG2XRWDT+AlBLAwQUAAAACAApe55dkFNDYLECAABUDQAAbwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfMi92aXN1YWwuanNvbt1VbW/TMBD+3l8RGaR+KU1foKv2tWUSEtCxokkITch1Lo2HYwfb6dpN/e/YSV+cNC0t2xCQT/Hd+fHdPffyUPM89FKRCGKMzj0UaZ2oc98PYAZMJCCbMSVSKBHqJhGxf6sEf5WbKz/EE0mJTzXEvoRESG3uhZRTTQX3Z1SlmA0E15hykH6nedZs+fndpsVBDfs4xzHYl0mEpf7WyYWJUBmIUTyYs5HMze9Zp9/ITwtz6nZbq9O9ObXbrdb6fEcDHRlZr99bSSKg00gbUae3NtJ4MpIByPVdI11mb+d+b1/Oz58XSeZmIHiqB9ZXtAL6kYJcbMzXgrHGGhypkQ+MZCoKtpk8keIWiA1XGdVXR+UVDDPjkAILSghrfMHSmFfqjPbtPJGglJvUHZuxSCWBKwj3mlggrqm2QaB3XIPkKqKJQpXWywrpslHl3aW0xZbDfsQ2F5jZV3Zsy5A7cHn68xhcD5su7M4lbpQz+ORcPWiOiTU3ZlqmUFC6/t1s/h0v0Zfn4v8DYJVK+PcL4JJhAjFwXYH6+/w7qEfQv8+HPfzWSt4gZabhcDMMi4PA6kpMF5O9l+WDHP+a4SP4PZ7dXW4rmD2S1yJWCQcFVOb9YUGGoAjwgPKpC7IFuHFajSpDAU6ZHucZd7o1v7B6CZV21WhiG1K5Q32CyfepFCkPCsyVG9nGSkHtpBepSNxVEQqGs2o235u9Kp1FVFJfY5ZmG8kGdUSfHMwwEUxUuWFKldE942bfncNhHRFaMbz6i4vsq58wYR6ZDS0xVwmWwEl5WWf6x3PWGp7MWGWxr/82RY9M8zL4H0tUw1w/j3d1Z9B5k4XHt5u/ouhO8zo0I2XwNzdX+02n3x38weayGRnT+6oV9gRctl8/dWcV9kQgKWMXlBlnRjoCeZ3tDbVdLcvasvYTUEsDBBQAAAAIACl7nl2V/pYxqgIAAEwNAABvAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9jaGFydF8zL3Zpc3VhbC5qc29u3VXfb9owEH7nr0DeJF5YAnTrqr7CKk3aRDemStNUTcY5iDvHzmyHQiv+99oxAScEBms7bctTfD8+393nu7tvNJvopSIxJBidN1GsdarOwzCCGTCRggwSSqRQYqIDIpLwRgn+ypmrcILHkpKQakhCCamQ2vhNKKeaCh7OqMow6wuuMeUgw17wNuiEzjewOKhtL+c4AXszibHU30+cMBUqBzGKe3M2krn57Z223WFhDqed4nRnTt1ep9NZnW9ppGNrcVZYxECnsc4RCiONx0MZgSx8jXSZX+3C3lzszl8WaR7lGMu+DRStYH5mIBdr40Iw0liDJzXyvpFMRck2l6dS3ACxuSqj+uapmiXD3HhCgUUVhAJfsCzhtTqjfTdPJSjlV3TLZiQySeAzTHaaWCCuqbZJoPdcg+QqpqlCtdbLGumyXRfdpbQvzcEOIDXlTYDrbdQq4haaq75LwQ8w8FC3fDjWdAafPM991phYa2OlZQYlpR/d9frfixF9fS7yPwJWmYR/n/1LhgnYwteg/j77HuoB7O+KYQe/jUo0SJk5OFiPwfIUsLoK0+Vi72R5L8e/ZvgAfg9nd5vbGmYP5LWMVcFBEZWuP1xbKgI8onzqg2wArr1Wo8pQgDOmR67iXrc6h9VNqLKlhmPbkMqf6GNMfkylyHhUYq7ayDZXCmqrvEjF4raOUDCc1bP5wWxU6e2givoKsyxfRjapA/pkb4WJYKIuDPNUGd0xbnb57E/rgNTK6bVeXORf64gJ88hqaIm5MsMfOKlu6lz/eM46g6MZq33sxd/60SPTvAz+xyeqYa6fJ7rWZi41x4tmtN77NU/uuJgnZqD0/+bW6r7pnZ30/2Br2YqM6F3dAnsCJruvn7qvSlsikpSxC8pMMEMdg7zKt4baLJZlY9l4AFBLAwQUAAAACAApe55dLRMAZLECAABUDQAAbwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfNC92aXN1YWwuanNvbt1WW2/aMBR+51cgbxIvjADtKOrbBKs0aRNdmSpNUzWZ5EDcJXZ27FBoxX+fHXNxQqCwttM2nuJz+XyOv3PhoVKtktfSDyGm5LxKQqUSee55AUwhEglgI2Y+CinGquGL2LuVgr+x5tIb0xEy32MKYg8hEai035hxppjg3pTJlEY9wRVlHNBrN84aTc/6NgwOqZvLOY3B3OyHFNX3UytMhMxAtOJBn7Vkpj/P2t26Pc31qdPsLE/3+tQ6aTaby/MdC1RoLLorixDYJFRa1O6sjBQdDTAAXPlq6SK728a9udmev8wTG6aI0pj3TLBkifQzBZyv7VeCoaIKHKmW97RkInK2mTxBcQu+yVdq1TdHVc0ZZsZjBlFQQFjhZ7GV6rT2/SxBkNJ91S2boUjRhysY7zQxQFwxZZIgH7gC5DJkiSSl1osS6aJeFt0lmmqzsP0UqXmN6ojyYBu4CLoFaAmwWbgxNvLAW25cK6fw2XF+xIH6xkEbKkwhp3RjvFl/O5GSry9VBZ+AyhTh3y+Dy4j6EANXJai/XwMO6gEFsCuGHfxWCtEQqYdifz0T8+PA6ApM5x97J8v7Ov1xgg+g93Byt6ktIfbw7s7DFaBIwNB2iMF5J33gAeMTF2Pjf+P0GpOaA5pGamif3GlX67C8iBR21mBkOlK6s31E/R8TFCkPctQVO9lky0BuPTCRobgrYxQ0a+V8ftT7FZ2FVFBf0yjNNpNJ6oBG2fvAeruJsjB0rUZsx7zZ5bM/rQNSy6dXe3WR/WpHjJgnvoZCymVCEbhf3NmZ/umcNftHM1Za7KuvddET3b4R/I8lqmCmXia62nrYV4PljCoptuOiHetR0vubm6r1tt096f3BpjIvMmT3Zf9PnoHD1ulzd1RuPwTIouiCRTqYgQoBr7N9ITcrZVFZVH4BUEsDBBQAAAAIACl7nl0jLH1bBgIAAEwHAABwAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfMS92aXN1YWwuanNvbrVVTW/bMAy951cE2oBcMttNh23otemAAQO6rUMvRTEoMl2rs0VPopNmhf97Jcvd/Fm0BeJLzMcPkY9Pzv1sPmdvjUgh5+xkzlKiwpyEYQxbyLAAHeRSaDSYUCAwD28Nqnc+3IQJ32gpQkmQhxoK1GTzEqkkSVThVpqSZ6eoiEsFOlwFH4Mo9LmBq8OW7nDFc3AnJzIj0L+OPFqgqatYz721LXJnX1cflt7YW+MoWjXWX+eKoqgxdzKm1ELHx+8bJAV5k5KFPj0ixDfnOgbdZFqwqs/1Tf8/1ds/90Xdo8mksDlNjT8l6P2/0EfggjhBC7X4Jc9KMB3MjajxFoQb0rmuWq55J7AOTiRkca9C4zrFrMzVqM96z+4KDca0qRzEXGCpBfyAZDLEFVIkyY3Lvii7KGVSWRg2Gl2NoNVyrLtv2mnMl11DwTXloGhYtV9xUM1z70doNxi0qg5yFCe5he+tzKeiuXDRNop0CR1nu7vrWR/1v03HDDdu6W0xsJgT7yigLxNHkRwIyPpyjGFkZwzs0sfF8tVeVt0SeM9dK9URsVjbY2PcqcUzljFJRjUg47pDRu8TcT7kZsPF7xuNpYpfx5BJcXcYhpwKXsxNV1RMYIZjbTCDmZy47lM5T4/1jNG64y3efK6fkf0P55rCXsYGaa6MvX+gxP4wO4vWB1Gz+/eYVbMHUEsDBBQAAAAIACl7nl3UjKkTCAIAAF8HAABwAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfMi92aXN1YWwuanNvbrVVTW/TQBC951dYC1IuwTYpUlCvLUhISC0UcakqtFmP6y3rHbM7Thoq/3d2bRf8CS1ScknmzfebZ+dhEQTspRUZ5JydBiwjKuxpFCWwA4UFmDCXwqDFlEKBeXRnUb9qwm2U8q2RIpIEeWSgQEMuL5VakkQd7aQtuTpDTVxqMNE63IRx1OSGvg5b+eaa5+A7p1IRmG/rBi3Q1lWc58HZDrl3P082m1VjHZz1Ol631k/vi+O4NfcyocxDJ29aJAN5m5GD3j4ixLcXJgHTZjqwqhs3U/9p29hfDkU9pFVSuJy2xo8SzOF36CNwRZyggzr8K1cl2B7mdzR4B8Jv6V3XHVfQC6yDUwkqGVRoXWeoylxP+pz33X1hwNoul6OYKyyNgM+Qzob4Qpok+XXZB+0upW0mC8smo6sJtFpNTXdpvMiaspeKC8hBU2AdheVE7WHdUc3mAs0i3THDUe1RpuYkd/Cpk//vHC58joslU0LP2Z30ZjFEm+92eoZbL4OuPFjCifc0MRSOJ02OJOV8OSYwcUUGTgbT8vnonl/TkfzAXWvX07E8d20T3OvlEw4zS0Y1IuOmR8bgrXEx5mbLxfdbg6VO/o8hm+H+OAx5FTybm76omECFU2Mwi0rOvADmcv6+1hNW66+3fPG+/kzcf7zXHPY8NshwbQtuQIvDcW4Wnx9Fzf7/ZFEtfgFQSwMEFAAAAAgAKXueXe/lwqEGAgAAUAcAAHAAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2ZpbHRlcl8zL3Zpc3VhbC5qc29utVVNb9NAEL3nV0QLUi6pbZJKrXptQUJCFCjigiq0WY/rLesds7tOGir/987aLvVn1SIll2TefL95du5n8zl7a0UKGWdnc5Y6l9uzMIxhCwpzMEEmhUGLiQsEZuGtRX1Uh9sw4RsjRSgdZKGBHI2jvERq6STqcCttwdU5aselBhOugpMgCuvcwNdhS99c8wx850QqB+bXukZztFUV8tyTTcgd/TxZnS5ra0/Wu2jVWH/JOo6iqDF3MnYpQev1cYOkIG9SR9DpI+L45tLEYJpMAsuqcT31U9va/r7PqyGtkoJymhp/CjD7f6GPwJXjDloo4T+4KsB2ML+jwVsQfkvv+tlyzTuBVXAiQcW9Co3rHFWR6VEfed/f5QasbXM5iLnCwgj4BslkiC+knXR+XfZR06W0TWVu2Wh0OYKWy7HpvhgvsrrsZ+654Mp3GcT2Sw7K1eTXO7QnDNplB0manFv42kp9NpwLH05hzhTQcbbnu5710fq7mZnhxt+9rQcWc8c7IugrxbMkBxoiX4YxjJyNAd19XC+f6IE1LY333JVYPROLC2ob404vXnCOSTLKARnXHTJ6r4nLITcbLn7fGCx0/H8M2RR3h2HIq+DV3HRFxQQqHBuDWVRy4omfynl+rRes1l1v8eZD9Rm5/3CvKex1bDjDtc25AS32h7lZdHEQNfs/kFk5ewBQSwMEFAAAAAgAKXueXdDBsLQGAgAAUQcAAHAAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2ZpbHRlcl80L3Zpc3VhbC5qc29utVVNb9NAEL3nV1gLUi6pbdqiQq8tSEhIBYq4oApt1uN6i71rZsdJQ+X/3l2vW/xZtUjJJZk332+enbtFELDXRmRQcHYasIyoNKdRlMAGcl0ChoUUqI1OKRS6iG6MVgc+3EQpX6MUkSQoIoRSI9m8VCpJUqtoI03F8zOtiEsFGB2GJ2Ec+dzQ1WEr11zxAlznVOYE+OvYo6U2TRXrubO2RW7tzzfxyfuVN3eNedhaf631No7j1tzKhDILHR0dt0gG8jojC717QIivLzABbDMtWDed/dj/+nr7+65spjS5FDanrfGnAtw9hj4Al8QJOqjFf/C8AtPD3JKob0C4NZ3rZ8cV9AKb4FRCngwqtK4znVeFmvRZ74fbEsGYLpmjmEtdoYBvkM6GuEKKJLl12SdlT6VMJkvDJqPrCbReTU33BZ3KfFlLHFJQWMVk47LDkqNynny/Q3fCsFt2lKQ4yQ187aQ+Gc6FC7dhhBX0nN35rhZD1H+3MzO9dnfv6oElnHhPBEOlOJbkSEPWV+gEJs7GwN59Wi+f7ROLHY0P3I1YHRPLc9s20Vu1fMY5ZsmoR2Rc9cgYvCcuxtysufh9jbpSyf8xZDK93Q9DTgUv5qYvKiZ0rqfGYEbncuaJn8t5eq1nrNZfb/nqY/OZuP94rznsZWwQcmVKjqDEbj83i8/3omb3B7KoF/dQSwMEFAAAAAgAKXueXdkdJX/yAQAAQwYAAG0AAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2twaV8xL3Zpc3VhbC5qc29utVRNb9QwEL3nV6wMUi9Lkm2hSL0ClZBAWyjqBVXI60wat45txpNtl2r/O3acliSbBSpELvG8mXmej5fcJ7MZe+5EBTVnJzNWEVl3kmUFrEEZC5jWUqBxpqRUmDq7dka/iOEuK/kKpcgkQZ0hWIPk80qpJUmjs7V0DVdvjCYuNWB2mL5O8yzmpoGHzcPlmtcQbr6x8tsiQta4lsLD9972yJ0/Hh7Po7EJRp531g9vHeeP5q0sqPLQ0dHLDqlAXlXkocXiVQcRXy2xAOxSPbhtL44l/7o22l82tq1QcCxYx/C9Adw8Bj4A58QJeqjHL7hqwA2w0CGaaxChx+D62nPNBoFtcClBFSOGzvURuGsQJp3e/e7OIjjXH+VOzLlpUMBnKPeGBCJNkkK/7L0mQO0qaR2bjN5OoNv5VHVnGAQWac8UF1CDpgnWMeMOWxx+bKFfYNpj3cnRnOQaPvUy99XQv/8yGaPx3dXERqJfrsKa++tnKy5urtA0uhhsfiyPMBm5Ixzvc5W5nVgVA7/raZF88B8o9mQ9crcKDf0T+vefpz+czXCuTBhlpspgzii5R8T7cn7f1l+0Nmzv4Nlp+xw8Qbf/OA1Crp3lCFps/s/O8rdP3lgydX44XQ7UXKBU6lQqX8uSKsCLVt1BlEEr4beZbJOfUEsDBBQAAAAIACl7nl1mtoyY+QEAAFAGAABtAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9rcGlfMi92aXN1YWwuanNvbrVUTW/UMBC951dEBqmXJUm3oJV6q4BKSKAFinpBVeV1Jhu3iR3Gk90u1f537Dgt+dpChcglnjczz/PxkvsgDNlLI3IoOTsNWU5UmdM4TmEDha4Ao1IK1EZnFAldxjdGq1c+3MQZX6EUsSQoY4RKI9m8TCpJUqt4I03Ni7daEZcKMJ5HiyiJfW7keNjMXa54Ce7m20pezz1UadNQWPje2ha5s8eTxWLmrZ215knSWj+ttUgeza1MKXfhJ69bJAe5zslCx8dvWoj4aokpYJtqwX1zs6/5973e/rarmhIFx5S1DD9qwN1j4ANwQZygg1r8khc1mB7mWkR9A8I16VzfO66wF9gEZxKKdMDQuj4BNzXCpNO6399VCMZ0ZzmKudA1CvgK2cEQR6RIkuuXfVAEqEwuK8Mmo/cT6H42Vd1ndArztGdbbneu1mHJSeRj5iHriNEvwLfRLTIaMI/yFCe5gS+d7Kdq6dZxFQxR/25rY4MvYLlyK+9Kga24uF2jrlXaU8FQKm5KciQi6zO53k6sjYHd+7RgPtqvFTsSH7gbtboZENr3n7fQn01/tkzoQk+VwYwu5AFBH8p5uq2/aK3f3tGL8+Y5eoaG/3EahFyZiiMosfs/O0vePXtjwdT54XTVU3OKsijOZWFrWVIOeNmo24nSacX9QoN98AtQSwMEFAAAAAgAKXueXW+QKCH0AQAARwYAAG0AAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2twaV8zL3Zpc3VhbC5qc29utVRNb9QwEL3nV0QuUi9Lku6CWvUKVEICLVDUC6oqrzPZuE3sMJ5su1T737HjbMnXAhUil3jezDzPx0segzBkL4zIoeTsPGQ5UWXO4ziFDRS6AoxKKVAbnVEkdBnfGq1e+nATZ3yFUsSSoIwRKo1k8zKpJEmt4o00NS/eaEVcKsB4Hp1GSexzI8fDZu5yxUtwN99V8mbhoUqbhsLCj9a2yIM9ns7PZt7aWmueJK31w1pnyZN5L1PKLbRYvGqRHOQ6JwudnLxuIeKrJaaAbaoFd83NvuZf93r767ZqShQcU9YyfK8Bt0+Be+CSOEEHtfgVL2owPcy1iPoWhGvSub51XGEvsAnOJBTpgKF1fQRuaoRJp3W/e6gQjOnOchRzqWsU8AWygyGOSJEk1y97rwhQmVxWhk1G7ybQ3Wyquk/oFLanDe1M1q7aMe2QckTnp+976FYYdWlHSYqT3MDnXuqBKroVXAdD1L/bqthA+MuV23RXAWzFxd0ada3S3vKHCnHDkSPtWJ/J9f3EthjYdU/r5IP9SLGj7IG7EakbAKF9/3n+/dn0B8uELvRUGczoQh7Q8aGc37f1F6312zs+umie42dI9x+nQciVqTiCEtv/s7Pk7bM3Fkyd96frnppTlEVxIQtby5JywKtG3U6UTivuzxnsgp9QSwMEFAAAAAgAKXueXdC+RwEAAgAAbAYAAG0AAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2twaV80L3Zpc3VhbC5qc29utVTbTtwwEH3PV0SmEkXaJuFSIXhDbZEqtdq2VLwghLzOZGNw7HTsLAS0/147DjS3bUEVeYnnzPjM7SQPQRiSN5rlUFByHJLcmFIfx3EKKxCqBIwKzlBplZmIqSK+1kq+8+E6zugCOYu5gSJGKBUaey/jkhuuZLziuqLig5KGcgkY70WHURL7u5HjITOXXNICXOabkl8deKhUuqGw8IO1LXJnj7vJ4dHMm7U195Kkte6tdZQ8mbc8NbmF9vcPWiQHvsyNo9h930KGLuaYArZXLbhuUvui/yT29s+6bGpkFFPSMvyqAOunwEfgzFADHdTi51RUoHuY6xHVNTDXpXNddFxhL7AJzjiIdMDQur4C1RXCpNO6P92VCFp3hzmKOVMVMvgB2cYQRyQNN65f8lkaQKlzXmoyGb2eQNezqeq+oZOYpz1ZAdIlhGmF1I0lfJvSWu+MUwzpR9R+E76fbrXRphQjAmndK/jeoXlWdd3KLoMh6t9ttWTwdcwXTg1dlZAFZTdLVJVMewIZqsgNkI/0ZX06V7cTGyVgJTGtpS/2S8aO+gfuRshuGAbt+9976c+mP2TClFBTZRCtBN+g9U13/t7WM1rrt7e9ddo82y+Q939OwyCVuqQIktWvs7Pk44s3FkydH0+XPTWnyIU45cLWMjc54HmjbidKpxX3dw3WwW9QSwMEFAAAAAgAKXueXfKV4sCzAQAArgMAAHAAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL3N1YnRpdGxlL3Zpc3VhbC5qc29ufVJNT9wwEL3vrxilPdI4my1bxA3RrlSpElK3cEEcHGeSGJzYsid0F7S/q/f+MuzEC1tt6G3emzff8zwDSD460WDLk3NIGiLjzhkr8RGVNmjTVgqrna4oFbpl9053n0a5YxUvrBRMErbMotGWfFwlO0lSd+xRup6rS90Rlx1alqdf0oyNsWnIk5yE4h1vMVR2fUGSFI6s0W7I4j3PHntm4818eTKCrQfLLIInD+ZZtoe/ZUlNoBZnZ5FqUNYNeW6RR4Z4cWVLtDHUk7uh7tj0W9UR/9qaoUfCDRV6k8QkurhHQe5V7aka/ahDgttIwatzEBgbtkoSD8P2Pm55bblp3D/xx1miPrTzs++m1NMR40hc9cM0Nz+uwRF/wEYrvwrwxwzXq+HvH1hJEdbPFZScOHAHuoJFBl9RQJ7ly6C5MEZtoZKK0DogDZUWvTcaBMNrTOOaJtte01bh0QYORJX/mxVvpQqnTtZYa4Tr7++kjPq1fBoGm88Nva8UWulw9+TD59PTi+W3ZFK4m2CPubvZ/xSH3jfP3hq9u/hLpZVKrYZdXvkN2pvh8cJpyfYY/nO2m70AUEsDBBQAAAAIACl7nl2tmifxfAEAAIQDAABtAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy90aXRsZS92aXN1YWwuanNvbn1STU/DMAy971dUgSM02/iauCIh7TSJ8XFAHNLWaw1pEiXe2ED77yRNBkMr3Ozn957tOJ+DLGPHrmygFew6Yw2RcdecV7ACqQ3YvMXSaqcXlJe65a9Oq9NId3whCoslR4KWWzDaktctUCGhVnyFbinkjVYkUIHl4/wqH/KozYMPOwnNlWghdCYkCREy2nUWHv70uUfWPhxfnsRk45PReUo+fDJM8TtW1ITi2WSSoAawbshj5zs1iWJmK7BB55Ft1zHO+tMv5vcbE0eDNRV6zZKDLl6hJPfN9lANfsPO4DlB2XexIxgbHpMQ9mW7mrCitsI07pf+0CXxwzh3S9XH7lfElYRcdttMFYFVrkGTkRXlG6o6bdbbaU4bCQdD75EW/sK3okUZ7sLmUGvIHqZ/WCb+HD+6WcZXhv5mllrqcCd2NBqOJxfD/z2fdqdmhZYV66Vue9BD7GXwH2O/+lPZRbG6TV+lsijlLUr/4jNqwD52/ypcjuwSwvcbbAdfUEsDBBQAAAAIACl7nl234qGHKwEAAOACAABXAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvcGFnZS5qc29ufZA/b8IwEMX3fIoorcRC44DoAFulKlPVdkAsVQfjHMnRxGfZpi1CfPeeEyRo+DPZ93vvfH63i+I4uXeqgkYmszipvDduJkQB31CTAZs2qCw5WvlUUSPWjvRDZ3diJZcWlUAPjbBgyHruW6FGj6SFkSWIcTpKM9E1pKE5GYaJWjYQxi3QybmV6gt12SkFOlPL7euJIb7oeDNhSvDk6Of0ztM6/QcLXzEfTSZZCyrAsvJMplkHaLkG5R2THZcMlvx+aWmjC2YfLYsPWqsbG1bhEY49B0VRTbYHGTuqsTjDV/2tBL/mssLaC+/YyvqKzIaFrDftwgZ3+Th/zJ8GyQXj/oz1yf/6tNoPT3N7K7Uz0oJW2/P4V6LcjHGMkD33/37jV1H/1p2fUbjtoz9QSwMEFAAAAAgAKXueXU6C+jmrAgAAMQ0AAGkAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2NoYXJ0XzEvdmlzdWFsLmpzb27dVtuO0zAQfe9XVAapL0vTCyyrfUNd9glUoKgSQivkOJPGS2qHsdPLrvrv2HEvSZqWlN1FQJ/imfHx8RzPTO8bzSZ5rlgEU0oumyTSOlGXnhfADGKZALannKFUMtRtJqferZLihQtXXkh95MzjGqYeQiJRm30hF1xzKbwZVymNB1JoygWg12u/bnc8t7dtcciZPVzQKdiTWURRf+s6YyJVBmIc92ZtLAvz2Ts/c4ulWfT7nfXqzqy6HfNbr+c80JGxnV9s4iPgk0hnCJsgTf0hBoCbvca6yo52tHcHu/XnZZKx9CkOLFGyhvmRAi63wRvDSFMNOauxD4xlIguxmT1BeQvM3lUZ19ecq1kIzIJDDnFQQtjgyzidikqf8b5dJAhK5TO6FzOSKTL4BOHBEAskNNf2EmTMFVWkMm5VYV2dVfH6gPaNOUDDkeOy6VMR7MOWIffgXOIde8etnQfcCxdU8xl8zG06Gk6ZDTdhGlMoOPPMbrbfOX7ky1Np/h6oShH+ZdEtYBOBSQwqcH9H9QJiDdkPMzigbKPEhSjT+K62fa9Y9tZX0riY5oP6HqvoX0tbQ9g6su6LWiFp3SougpWASMDR1YRFeaMYiICLSR5jt/8mV11cmdzTNNYjl+pcgboN64NIaR4NfVuDKt+7fcq+T1CmIihIVq5de1cOai+xREVyXqUkGLWqdXxnZifmpk3JPaZxmo0de6ka5XE0wUzGsoqGeaMxP9BhDu05fq0aVyter/XsOvu1TmgtD8yGRipUQhEEK8/kzP9wzTpXJytW+dg3X9tHT0zZxvA/PlENC/007FpZmwfXnOZcBHKuKl7baXRD00sGf3NVdV/1LvqDP1hVNiMjflf1l+QRROy+fOySKgyIAHkcX/PYkBnqCHCcDQy1mymrxqrxE1BLAwQUAAAACAApe55dXpEwO6kCAABEDQAAaQAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfMi92aXN1YWwuanNvbt1VS4/aMBC+8yuQW4kLJTxaFu0VuqdWtKVCqqpVZZyBeJvY6dhhYVf899oxjyQEFrRs1TaneB6fZ+bzzDxWqlXyWrEAIkquqyTQOlbXnufDHEIZAzYizlAqOdUNJiPvTknxxpkrb0onyJnHNUQeQixRG78pF1xzKbw5VwkN+1JoygWg125cNZqe821YHFK3lwsagb2ZBRT1j7YTxlKlIEbxaM5GsjC/V+1e3Z2W5tTpNNenB3NqtZrNzfme+zowsm6vu5YEwGeBNqJ2d2Ok6WSIPuDG10hX6d0u7t3N7vx1Gadh+lIkum9jJWugXwngcmu+EYw01ZCRGnnfSGYyZ5vKY5R3wGy6yqi+Z1TVnGFqPOUQ+gWEDb4Mk0iU6oz2/SJGUCpb1D2bkUyQwReYHjSxQEJzbZMgY66oIqV2qxLpql4W1ye0z8wBDiRLIhC6qkz1khLoIuwepCu+y8DF1yiC7rkIqvkcPmccn3ShzLoYU40J5JTZCG+3/5k4ybeX4v8jUJUg/MsPwAJWEZhE/0Ls5xBPoP5wBAeYrRRiIcrMwcF2DOZHgNUVOM6X+SC/R9l9mtsTmD2F131WSzg9mdE8WgGJ+BxdV6QdCYqB8LmYZUF2ALeZBuPKlJ8moR65amd61DmsbyKFDTWc2DZU2VE+oeznDGUi/Bxrxfa12XJQe6UlKpD3ZWSC4aucyQ9mm2Jm/RTUYxom6R6ySZ3QIUcrzGQoy8IwzzTkB4bMIZ/jaZ2QWj692qub9KudMV2eWQ2NVKiYIghWXNGp/vmcNQdnM1b62Dd/20dPTOOG8D8+UQ0L/TLR1dLJ5Oc3fclzOy/eqRkm/b+5rVrv2r1O/w+2la3IiD+ULa4LsNh6e+meym0IH3kY3vDQBDPUAeA43Rhqt1RWlVXlN1BLAwQUAAAACAApe55dY126770CAABpDQAAaQAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfMy92aXN1YWwuanNvbt1WUU/bMBB+76+IvEm8QBPKxhCvZTxt6rZOlaYJTa5zacxcOzs7LQX1v8+OSUnShJUB0zZeiO8+f77zd+frTS8IyEvNUphTchqQ1JhMn4ZhDAsQKgPszzlDpVVi+kzNw0ut5IGH6zChU+Qs5AbmIUKm0Nh9CZfccCXDBdc5FUMlDeUSMBz03/Sj0O/tOx6y7w6XdA7uZJZSNN+OvDFTuiCxjhu7tpYr+zk43veLlV0cR+Xq2q4OB1EU3a6XPDapQ5yUiBT4LDUFQwkydDrCGLDca63r4mgf9t3Bfv15lRVRTikOXaDkluZHDrjagEvD2FADFau1D61lpmrYwp6hugTmctXW9bXiCmrAApxwEHGDoeRXIp/LVp/1vr3KELSu3ugWZqxyZPAJkk6II5KGG5cEmXBNNWnFrVus6/22uD6gqzFPeE5ZLuznFq5Jt0XlL91H7uPql2RbUEkNX8DHyoZOKGUOaiEGc6g5qxFdbL4rcZEvz6Xze6A6R/iXhS4IAwkQczkLEiWEWh7k2dMI30W+QyHsFFeH9L1GhETb1/Bs8xjW3wLnaxRBXYfOArhX/l+Lv4P0uwi/LXuL6L8jeZ24QUpijr6DHOMZaAbS0VVJ7gguKs3ItVWC2iYf+4uv9LPfcHsSaYys0dS1rK4+71PKvs9Q5TKuCdhsdZc4B711y0SnatmmK1jp2kV9Z8crVgZSwz2hIi8mk0tqhxa694aZEqotDFuxgnc8SF177k9rh9Tq6e29OC/+9h7wEj3yNgxSqTOKIFlzbBf+x2sWnT1YsdZiL782RU9sDwv4H0vUwJV5nuj2RgvAOIdAYeD+LblJuQyOoiCmKx1MV0Hifym0lODDckjsAzP8m1vt8PXg5Gj4B1vN3ciYX7fNtSdQ9vDVU/dZbWrEyIU458IGMzIp4KSYIvpu0Kx7695PUEsDBBQAAAAIACl7nl3FoDEatQIAAEUNAABpAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9jaGFydF80L3Zpc3VhbC5qc29u3VZRb9owEH7nV0TeJF46ArRrUd8muj5t6lYmpGmqJpMcxF1iZ2eHllb8955joEkIDNZ22sZTfHf+/Pk+3x33Dc9jr3UQQcLZqcciY1J96vshTCFWKWArEQEqrcamFajEv9ZKvnHh2h/zEYrAFwYSHyFVaGjfWEhhhJL+VOiMx30lDRcS0O+2Tlpt3+1tWRx2YA+XPAF7chBxNN+PnDFVOgchxz2tyXJLnyfd3oFbzWh13D5erO5o1Tlst9uL9Y0ITWQjesuICMQkMmTqHi+DDB9dYAi43EvWeX624/14slt/maWOpoqzRPYtWbZA+pkBzlbxS8PAcAMFK9n7ZJmoUmxuT1FdQ2Dvq8n1reDySoF58FhAHFYQlvg5t1ofed/fpghaF7O6FjNQGQZwCeONIRZIGmHsJdhQaK5Zbdy8xjo/qOP1Ce07c4DEUeDMS+jRROu4Vcw1PJd5R9+Ra5UQ1+IlN2IKnwu7tsfzwMZTnMEMSs4it6vVd4Eh+/pSsn8ErjOEf1l3C+ghBArDGtzf0b2EuIPumxlsULZR4cI09b+zVfsrV771VTQup3mjvtuK+tfS7iDsLrKui1oj6c6FXEarILFQoCsKC/NOByBDISdFjMf9V4XyEpqSz7PYDFyuCxXqNiwOYpW5dDGyRaiL/XvEgx8TVJkMS5pVi9deVoBeyyzTkbqpkxJIrnohP9AMxcLQqbiHPM7y6WMvtUN9bE0wTTBVR4MeaSw2tJhNe7Zfa4erla/XfHWe/5p79JYnZsMglzrlCDKozuXc/3TN2md7K1b72Jdfq0fPqG5j+B+fqIFb8zLsmpd5i4fQm9qGD7ZNUYK80aJX1by8/aiPCaX/N1dY5223d9j/gxVmMzIQd3X/T55B0M7Rc5dXaViEKOL4XMRE5sJEgMN8eOjH+TJvzBsPUEsDBBQAAAAIACl7nl1QXEn9/gEAADcHAABqAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfMS92aXN1YWwuanNvbrVVTW/TQBC951dEC1IuwXZTBKjXlp6QChT1UlVosx7XW9Y7ZnecNFT57+x6HfAnapGSSzxv3ny9GSdPs/mcvbYih4KzsznLiUp7FscpbEBhCSYqpDBoMaNIYBE/WNRvAt3GGV8bKWJJUMQGSjTk4jKpJUnU8Ubaiqtz1MSlBhOvovdREofYyOdhS19c8wJ85UwqAvP9JKAl2jqL8zw52yGP7nH1bhmMnTNOklVj/fKuJEkacytTyh10evq2QXKQ9zk56MMBIb6+MimYJtKB+7puaPpv1WB/25V1j1ZJ4WKaHD8rMLs/1ANwTZyghTr8hqsKbAfzIxp8AOGH9K7blmveIdbkTIJKexka1zmqqtCjPuf9+FgasLYt5YBzjZUR8BWySYpPpEmSH5fdSMstG+XtR9D9cqyvz8ZfV0h4yUWl3OOA1083SBUkD52HvqJDsgFVc5Ib+NIKmKRy4amOQqaCjrPd0d2sj4bvpkuGa7/f9t5Zyol3lt2/CK+JHNyK8xWYwsh6GLj9jt/FJ/demtYt99z1UXoVFheubIpbvXjGAibF2A/EuOuI0fs1uBpqs+bix73BSqf/p5DNcXschfwVvFib7lExgQrH2mAWlZx4s6di/j3WM0brjrd4dVl/RvY/nGsKe5kaZLi2JTegxe44O0sujnLN/o9itp/9BlBLAwQUAAAACAApe55d/uZWDQECAABNBwAAagAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvZmlsdGVyXzIvdmlzdWFsLmpzb261VU1v00AQvedXWAtSLsE2KVJQry2ckAoU9YIqtFmP4y32rpkdJw2V/zu7Xhf8CS1Sconnzfeb5+RhEQTspREZFJydBywjKs15FCWwh1yXgGEhBWqjUwqFLqI7o9UrH26ilG9RikgSFBFCqZFsXiqVJKlVtJem4vmFVsSlAozW4SaMI58bujps5ZorXoDrnMqcAL+tPVpq01SxngdrW+TePp5tNitvHa31Ol631k/ni+O4NQ8yocxBZ29aJAO5y8hCbx8R4tsrTADbTAvWTWM/9Z+23v5yLJshTS6FzWlr/KgAj79DH4Fr4gQd1OI3PK/A9DC3I+o7EG5L5/racQW9wCY4lZAngwqt60LnVaEmfdb77r5EMKbL5SjmWlco4DOksyGukCJJbl12Iw03bDKunkDr1dRcH9HJyxe0zzvkRQEBOaJH4cOqo4qeeb+AHy8c1BxlKE5yD586ef/K4MJl2EjCCnrO7ny3iyHqv9uZmd66o3fFwBJOvKeAoUwcUXIkIOsrdAITN2Ngjz4tlg/2bcWOwAfuRqmOjOWlbZvog1o+4RyzZNQjMm57ZAx+I67G3Gy5+L5DXank/xgymT6chiGngmdz0xcVEzrXU2Mwo3M587rP5fx9rSes1l9v+eJ985m4/3ivOex5bBByZUqOoMTxNDeLL0+iZvfvsagXvwBQSwMEFAAAAAgAKXueXfVAOEUDAgAAUAcAAGoAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2ZpbHRlcl8zL3Zpc3VhbC5qc29utVVLb9NAEL7nV1gLUi7BNkmlVr02cEIqUNQLqtBmPa632Dtmd5w0VPnv7Hpd8LMPpOSSzDfvbz47D7MgYG+NyKDg7DxgGVFpzqMogS3kWIIOCyk0GkwpFFhEdwbVOx9uopRvtBSRJCgiDSVqsnmpVJIkqmgrTcXzC1TEpQIdLcPTMI58bujqsIVrrngBrnMqcwL9Y+XREk1dxXoerG2Re/vzdHm28NbeWu/jZWP9ttZJHMeNuZMJZRZarU4aJAN5m5GFzh4R4ptLnYBuMi14qBv7qf+19fa3fVkPaXIpbE5T41cFev839BG4Ik7QQi1+zfMKTAdzO2q8A+G2dK7vLVfQCayDUwl50qvQuC4wrwo16rPeD/elBmPaXA5irrDSAr5COhniCimS5NZl19Jww0bjDiPoYTE212ft5OULrlFUBSgKjOWuGindLzso6an3G/j5wn7RQYriJLfwpZX4bAoXLsWGkq6g42xPeDPro/67mZrhxt29rQeWcOIdEfSV4riSAw1ZX4EJjJyNgb37uF4+2QdWtzTec9didWzM17Ztgjs1f8FBJsk4DMi46ZDRe01cDrnZcPHzVmOlkv9jyGS4Ow5DTgWv5qYrKiYwx7ExmMFcTjzxUzlPr/WC1brrzd98rD8j9x/uNYW9jg3SXJmSa1Bif5ybxeujqNn9gcwOsz9QSwMEFAAAAAgAKXueXXPqt3wCAgAARQcAAGoAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2ZpbHRlcl80L3Zpc3VhbC5qc29utVVNT9tAEL3nV1jbSrkE2wUqWq7QnirRlopLhar1eoyX2jvu7DohRf7v7HpN8VcQVEouybx58/Vm7NwvgoC91SKHkrPTgOXGVPo0ilJYQ4EVUFhKQagxM6HAMrrVqA48XUcZT0iKSBooI4IKydi4TCppJKpoLXXNizNUhksFFB2GJ2Ec+djQ5WErV1zxElzlTBYG6NexRyvUbRbrube2Re7sz3fxyceVN7etedhZf631Po7jztzI1OQWOjo67pAc5E1uLPThETE8uaAUqIu0YNNW9m0/1fX2j23VdqkLKWxMl+NPDbT9R30ELg030EMtfsWLGvQAc0MS3oJwYzrXz54rGBBbciahSEcZOtcZFnWpZn3W++muItC6L+aEc4k1CfgO2U6KS6SMNG5cdiU112yW18ygzWqur6/k7ssntD1K2gYJV+k07TjlJJ2X3Xfvewv7CSd0xY1cw7de0LN0Lhzd0gzVMHD2O7tejFH/3XXLMHG77t8AS7nhg8WPr8PpIyd3Y30lpjCzKgZ21/M38sU+pdS765G7PVCnxPLclk1xo5YvWMROMZqJGNcDMUbvhoupNgkXv28Ia5X+n0I6x81+FHJX8GpthkfFBBY41wbTWMgdT/mumOfHesFow/GWbz63n5n9T+fahb1ODUNc6YoTKLHdz87i871cs/vTWDSLB1BLAwQUAAAACAApe55dfGo/tewBAAA9BgAAZwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMva3BpXzEvdmlzdWFsLmpzb261VE1v1DAQvedXRAaplyXJttBKvQI9gRYo2guqkNeZNNMmdhg72y7V/vfacdomWW+hQuQSz5uZ5/l4yV0Ux+y1FiXUnJ3GrDSm0adpmsMaKtUAJTUKUloVJhGqTq+0km98uE4LviIUKRqoU4JGkbF5BUo0qGS6Rt3y6r2ShqMESg+TkyRLfW7ieNjMXS55De7m6wZ/zj3UKN1RWPjO2ha5tcfD45k3Ns7Ist76ba3j7NG8wdyUFjo6etsjJeBlaSw0n7/rIcNXC8qB+lQLbruLfclP13r7+6bpKhScctYz/GqBNo+BD8C54QYGqMWXvGpBjzDXIakrEK5H5/oxcMWjwC64QKjyCUPv+gxctwRBp3V/vG0ItB6OcifmXLUk4BsUe0MckTRoXL9siZprFozbBtDtLFTXF3LSeiKMCYSiPMA75dzh84P35fvikhHjTrzkBtfwdZIVrmB4+0U0Rf27r4hN5L5YuQUPF89WXFxfkmplPtr5VBhuMrgjGevTpboJLImB3XJYHp/sp0kDQU/cnTbdBAzZ959nP57NeLJMqEqFymBaVbhHvvtynm/rL1obt3fw6qx7Dl6g23+chiEudcMJpNj8n51lH168sSh0fjhdjNScE1bVGVa2loUpgZadup0onVbcDzPaRvdQSwMEFAAAAAgAKXueXZgtSPrvAQAAQQYAAGcAAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2twaV8yL3Zpc3VhbC5qc29utVRNb9QwEL3nV0QGqZdtnG5BK/UK9ARaoGgvqEJeZ9JMm9hh7Gy7VPvfseO0JNlsS4XIJZ43M8/z8ZL7KI7ZayMLqAQ7i1lhbW3OOM9gA6WugZIKJWmjc5tIXfFro9VxCDc8F2tCydFCxQlqTdbl5ajQolZ8g6YR5TutrEAFxOfJIkl5yE08D5v5y5WowN98U+OPeYBqbVoKB9872yF37ni6WMyCtXXWPE0765ezFumjeYuZLXz46ZsOKQCvCuugk5O3HWTFekkZUJfqwF17c6j5z73B/rat2xKloIx1DD8boO1j4ANwYYWFHurwlSgbMAPMt0j6GqRv0ru+91zxILANzhHKbMTQuT6BMA3BpNO5P9zVBMb0Z7kXc6EbkvAV8oMhnkhZtL5ftkIjDJuM202gu9lUXZ/JaysQuhqRIIs308Rj0j3CMPlQf6guGVLuJShhcQNfemlP1NC//zIao+Hd1cRGkl+u/Y77u2drIW+uSDcqG6x9rA0/HNxTjfOZQt9O7ImBW/S0Qj66z5N6mh65W3n6EVhy7+enP5zNcLRM6lJPlcGMLvGAgg/lPN3WX7Q2bO/o1Xn7HL1Auv84DUtCmVoQKLn9PztL3794Y9HU+eF0OVBzRliW51i6Wpa2AFq16vai9Frx/8xoF/0GUEsDBBQAAAAIACl7nl2HX9lJ9wEAAFAGAABnAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9rcGlfMy92aXN1YWwuanNvbrVUTW+cMBC98yuQWymXLZDdVolybZpTq22bai9VVHnNECYBm47Nbmi0/z02JimwbNOoKhc8b2ae5+PBfRCG7LUWOZScnYUsN6bSZ3GcwgYKVQFFJQpSWmUmEqqMb7SSb3y4jjO+JhQxGihjgkqRsXkZSjSoZLxBXfPivZKGowSK59FJlMQ+N3I8bOYul7wEd/NthT8WHqqUbiksfG9ti9zZ48n8dOatxlrzJOmsX9Y6TZ7MLaYmt9Bi8bZDcsDr3Fjo+PhdBxm+XlIK1KVacNfe7Gv+fa+3vzVVW6LglLKO4WcN1DwFPgKXhhvooRZf8aIGPcBci6RuQLgmnet7zxUOAtvgDKFIRwyd6xNwXRNMOq37w11FoHV/lnsxl6omAV8hOxjiiKRB4/plK9Rcs8m43QS6m03V9ZmctjzheQ3hFk2OMlwkYcqbCfYx8x6rH79vwpcYTfDuZUlucANfernPVdOv5CoYo/7dVcdGX8By7VbelwJbc3F7TaqW6UAFY6m4WeGeiKxP52o7sTYGdu/Tgvlov1bqSXzkbtXq5mDIvp/fw3A2w/kyoQo1VQbTqsADgj6U8+e2/qK1YXtHry7a5+gFSv7HaRjiUlecQIrm/+wsOX/xxoKp8+PpaqDmlLAoLrCwtSxNDrRq1e1E6bTifqHBLngAUEsDBBQAAAAIACl7nl34KaaP9wEAAFQGAABnAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9rcGlfNC92aXN1YWwuanNvbrVUS2/UMBC+76+IXKReliR9oKq9Aj1RLVC0F1QhrzPZTJvYYexsN1T737HjtOS1pRUil3i+efibmS95mAUBe6NFBgVnFwHLjCn1RRQlsIFclUBhgYKUVqkJhSqiW63kWx+uo5SvCEWEBoqIoFRkbF6KEg0qGW1QVzx/r6ThKIGi4/AsjCOfG7o6bO4ul7wAd/NdiT9OPVQq3ZSw8IO1LbK1x6P47Hzuzdqax3HcWr+sdR4/mfeYmMxCJyenLZIBrjPjShy9ayHDVwtKgNpUC+6aqz3pPxd7+1tdNhwFp4S1FX5WQPVT4CNwbbiBDmrxJc8r0D3M9UjqFoTr0rm+d1xBL7AJThHyZFChdV0B1xXBpNO6P25LAq27wxzFXKuKBHyFdG+IKyQNGtcvW6Lmmk3G7SbQ3XyK12dy4vIFr9ASlOsAtiVSHSRugqOcYelRWT9/34XnGE4VHqVJbnADXzrJf+XT5XIzG6L+3fJjg69gsXJb76qBrbi4W5OqZNITwlAtblw40pH16UzdT2yOWfo0rZlP9ouljsoH7kawbhCGqpdsoj+b/oCZULmaosG0ynGPpvflPN/WC1rrt3d4cNk8h68Q8z9OwxCXuuQEUtT/Z2fxh1dvbDZ1fjzd9NScEOb5JeaWy8JkQMtG3U6UTivuLzrbzX4DUEsDBBQAAAAIACl7nl3yleLAswEAAK4DAABqAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9zdWJ0aXRsZS92aXN1YWwuanNvbn1STU/cMBC9768YpT3SOJstW8QN0a5UqRJSt3BBHBxnkhic2LIndBe0v6v3/jLsxAtbbeht3ps33/M8A0g+OtFgy5NzSBoi484ZK/ERlTZo01YKq52uKBW6ZfdOd59GuWMVL6wUTBK2zKLRlnxcJTtJUnfsUbqeq0vdEZcdWpanX9KMjbFpyJOchOIdbzFUdn1BkhSOrNFuyOI9zx57ZuPNfHkygq0HyyyCJw/mWbaHv2VJTaAWZ2eRalDWDXlukUeGeHFlS7Qx1JO7oe7Y9FvVEf/amqFHwg0VepPEJLq4R0HuVe2pGv2oQ4LbSMGrcxAYG7ZKEg/D9j5ueW25adw/8cdZoj6087PvptTTEeNIXPXDNDc/rsERf8BGK78K8McM16vh7x9YSRHWzxWUnDhwB7qCRQZfUUCe5cuguTBGbaGSitA6IA2VFr03GgTDa0zjmibbXtNW4dEGDkSV/5sVb6UKp07WWGuE6+/vpIz6tXwaBpvPDb2vFFrpcPfkw+fT04vlt2RSuJtgj7m72f8Uh943z94avbv4S6WVSq2GXV75Ddqb4fHCacn2GP5ztpu9AFBLAwQUAAAACAApe55d9zomMHkBAAB+AwAAZwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvdGl0bGUvdmlzdWFsLmpzb259Uk1PwzAMve9XVIHjaEb52LQr0iROSIyPA+KQtl7rkTZV4o4NtP9O0mQwtG43+/m9ZzvO9yCK2LnJSqgEm0asJGrMlPMcViBVAzquMNPKqAXFmar40qj6wtMNX4hUY8aRoOIaGqXJ6hZYI6Gq+QpNK+SdqklgDZon8Tgeca+NnQ8buua1qMB1JiQJHmqU6Sws/G1zi6xtmNwOfbKxyeV1SL5sMgrxJ+ZUuuLVZBKgErAoyWLXOzWJ9EHnoJ3OItuuo5/1r5/PnzaNHw3WlKo1Cw4qXUJG5pdtoQLshp3BW4Ci32JHaLR7TELYl+1qQotCi6Y0//SHLoHvxnls6z52v8KvJGTbbfOCRkSkRfaBdRF26u0xp42Eg3H3SAt725moULqLsDkUCqLn+yOWgT/Hr26KZNzQcWampHIXYmeXo2RyMzrt+bo7MkuVzFkvdduDHmLvg1OM/epfZRf56jZ8klyjlDOUBPqBStAv3Y9yNyPdgvt4g+3gB1BLAwQUAAAACAApe55dRfmKxKQAAADlAAAASwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvcGFnZXMuanNvblWPuw6CQBBFe76CEEvdkZY/sPBRGBtjMS4DjLqPzE5ojP/uAomJ7X2cm/suyrJaJTuQw6opq0E1pgagpZFeIZIYx1ZCCp0aGxw8UvCbJZ6gw7uwBVZyIBSDaO517Fk5eIjYU9qTYouKUJvabGFpmolSrafpKXSUliSPX7OQpQsnPAvaJ/t+DmVt55XEp4Hjz8nGbUagVR7plEEHdDSd+CMUn+ILUEsDBBQAAAAIACl7nl0OHQZncgAAAJAAAABGAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9yZXBvcnQuanNvbjWNQQrDIBBF955CJMvWCWSXbU+STkcyRR3RoZuQu0cJXf7Pe7zDWOumhjulza3W7aqlrQAf+lGUQtUnxipNgnqUBN8m+XnjDcL2rozASgkqFanavcCZlSX/n8UvfoZb8UN3j9HUvuklMRIOureP05zmAlBLAwQUAAAACAApe55dbK+ND3UAAACWAAAARwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vdmVyc2lvbi5qc29uLY0xDsIwDEX3nCKKGCEujL0DhwipoxqROLKtLhV3p1GZ/vLef7vzPlw0r1hTmH1YzbrOAAtu+OGOEitlYeViMXOFt3K7nbhCSS+hDGRYQbCz2OEVamTEDTYUPfaJlpZkCe5xihOcbhw/4Trif2zEH4MI7ut+UEsDBBQAAAAIACl7nl1gxdkBrwAAAPIAAAA/AAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi5wYmlyPY7BCsIwEETv/YoQPGq2iKd+g0Kx6D1NNzTaZkOyFKT0300seNjDzM7b2bUSQh6SGXHWshFyZA6pARhwwYkCRjU7EymRZWVohlcif9rjCazuozPgGGeIGChy5qzzjh35NhacHSY4q1rVsFOqXJDHUrtgTDlYai+q3r1Bs07Id7QY0RvMyzX7edN/Ws3jX2cn7FoqBc/rQ3Ss3zjSNOSnu9zk2ZkbDTjJH7BVZbbqC1BLAwQUAAAACAApe55drfc5ySUAAAAjAAAATwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuU2VtYW50aWNNb2RlbC9kZWZpbml0aW9uL2RhdGFiYXNlLnRtZGxLSSxJTEosTuXiTM7PLUgsyUzKzMksqfRJLUvNsVIwNDMw4QIAUEsDBBQAAAAIACl7nl2wPsVKdwAAAJAAAABMAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5TZW1hbnRpY01vZGVsL2RlZmluaXRpb24vbW9kZWwudG1kbE2MsQrCMBRF5+YrsnVycusoLhkKQjFreaa3+iBNwnsJ/r4RF5c7nHO4R94Q7fxdM4QWaxNMFul0X8ywYaeObvkNubgrVVpykwAPUc5psuVnVn/uMWvolp5wR4kcuM4g7XdqjGC3lR4RdvSspOM/calCkr64dP4BUEsDBBQAAAAIACl7nl3SD33KEAQAALEfAABZAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5TZW1hbnRpY01vZGVsL2RlZmluaXRpb24vdGFibGVzL0ludGVybnNoaXBzLnRtZGztWN1u2zYUvnaegnAubAPKYEmxXQfoheOoa7CkCWK3uyiCgLFYm4BECSTVzisK7B32hnuSncPYiv6cem6DxYYFA5JJnu98PPp4DilN7wNGGudCMynUjMeqcXBQCxlViYT264BOWMiEVg3ymgyvBhfeaOg1h1fv341vrn4fNXOWLYu0Wwe12qdIhlSPtORiekIOrXYWcvCFcg0dBIZMZnnYwcXw/cVg/JSD3zzv+s35xdi7KfR9TLkSpalO1C1A1/Pe6q21KJ4LEstoKplSz80v42pNcoPPTNIpI34iqeaRIE2fzlULiQ4+eDeDX72C37PlQBx3W8Zv/4L4kyhIQkEaI0FjNYs0jNasAYPhTsfzmJ2YljEPWQlhDtfR5eWR70OXSsKQSv4nO52fEBEJHK6iRE7Y0Lg4IWrh4g4BM67PWEylxgjl/SrjZi1oP4XI4F5HimMANkaNFwAZzHcmpDTger4xrHjEyL4ADTN4zugjfjH0nvCf0SUTftFhcTGsCmIk9el8iYOxgbEkkj6TjXVnCxZZkWVXQ94rF7p7DC1cveW+z8R6ilvg3SFelZ97Kvz1Zpcz+S+TTDmgYVZKSczkZw5uCFWKTwXzyaeATn/CtFUKfbeELmk4jISebbw6HnRqMPLIOQX86DQM3J2BW/Xyfpqz9DUt3WGuMoklX4Ahk4dgHEY+egpjUEmKRV7DY60WMG3uBK7RooMcaizmTQ0MiXkkH3OpFoaIJAhMD/63Muky26fZH9pKk165J5O3yp2P6aXsbpkHyj0P76GMlltd2W6RhPdMWnnpV7Apy7QKJaO1yhmlGnmSwooRtxb5mr4svL4e4qSbTtvpWsR2LOK2ofLXzxgSrMPTNe4IaBgys2zBv9DYPJ5RDvfUugfWFum28k2Ih3CFnQ909KHV/uevv922SX7Q1IYWtDpq23UDZn+z1qH6NlIx10YBSOwKgmxCoHBhgI6x8QNnWtCQKZbljDDgx2kV2gDaeYXQwyiMQd3MB6sOTKfuIuVuStl+oNw9spHyMZjtKb8cyqeJ4gL3sqmeM1zPhQ9pUXEqilzB3u6XdWz3WlZ+iwxyR2pdZNuvYOvAPxd+OxvgLaTsiSlogmHhR3Y3wIvKySxD+I1kwqSoQmpzemVNOMeIeYk5zTCtyGp2Lqs5+6z2oih/t8xV831QhO0UFOGuqnYdu0y5VO52N8p7yv97uRuBHCls3tna9a5TLnfH/afYLsrd7gZ4Cyl/v9xd0gBcFLZBi/xmV+yCnHzFc92VZB9L3u7Gdwspb3iys19ViKFfWe2qNLGvdnvKL/Vw51YWu15vf7bbLsqbn+3s4tnOLVe6Tmdf6baL8g8d7szRvlDvepXlzkZh7OKnzJTxt5Z55KLwmf/gX1BLAwQUAAAACAApe55dNNsfrY4FAACoMQAAUwAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuU2VtYW50aWNNb2RlbC9kZWZpbml0aW9uL3RhYmxlcy9WaXNhcy50bWRs1Vpfb9s2EH9OPgWRPCQBbMCyEzsN0IcmdbEBczLUaftQFAZjMTYxifIkKo1XFNh32DfcJ9lRkiNaokTKf6TFMGKZ5N39xOP9TncOxw8OQSefaYCDk8PDA5fgIPSTEeSTqefbwQl6i27u3v02HN8MT2/uPt3ef7z7Mj5NpM5aqHN2eHDw6Pku5mPuUza7Qsetjqxu+LygPrHRUyQi6xt/Gq00fV2tenTw7JuR3vchQd8pn1OGeh1k42WxcrE0XVbBxogGAYwjItAtQZqTQiOZteZGInnECLGF+KPnON73drgoNPSOI58Gf+gtTD0ndBk6GTO8COYej/HDYvjE98sFuYpG7qlLchqW8GqPRm3bhqkgdF3s07/I9fIKMY+J5YEX+lNyE5m4QkFiYiIUSqY/4Gno8OW60SCyYaT3MZaXNP7uezMfuy5BHJRtrHixUjMRaiT9t5hTj2GHboGapTokzUPpEO3FCfHJy7ogMfuAmV10Q57Pr5crLbIAAg4g/kkV60JMsv5eBFzIOHWSBesYKOP9cxihwS/UtgkzsiSCeBLpnMQ6ZXveNHQJ43B3mIfBxi60Ez2TWE92PxOm2sHNkFidfAt5ttrFpoVkwsgzn/Q6E6FXMigTyg4sYT4R6hSGFBS5A3turDV/FpKD7HqMzzc+CMmxjpSooyoNkl0cheUkUgemFtjnVBDJKklDQnBByPVsYcFdQNi+6EBv4fLgwCE8+kTwGicT6JiLVH8qiA5Fl+jrGl/DEhY6TjQjvrdWtCtPcDg7rQxt5ucl5stPSvyUNynRR14yF/HyEha6D8RvZUO2wD6xlbKZ6FCtyZxr1ZL1o6haIR+nwh2KTkBe+lsL/Xjxrnj9OBZ7d9rtdPstZHVbwBnwPHD0ngR0xo7g6lfGic+COV2Ib/dzTOFTaBWrhBsSwOnorRdRp8+JDYOd1duKpiJXwXD/Z8sEx5DNKDzW+LGBDJgRdmATKRY4s+LdfiQeuwvm2+fw9SP5MyRBjMtagYK/R0KubXXFsBmu6xDumQSBgHGNp3PieL64HgNQDFFFlKBi2S9rT5zxFgG0KaFPqx2zFMi6ZsiKPPeZEs6wSwIiAxtEhrqWEle3q/LmGrZBu2OZY8t4U964Dz5h03kGGgheCLme9e/f//RfcPUGGV92pHeCSuxYr7ovRxhU+vHu2UCw2dMVg+r2FKguLnJu3AJU6kZ5l5Lwk+H0AM6lkOgLOG9e4FxeFodiiqgHw+cbOS/dKWUYAjKIOCvaqLsnoKIUmdXJxqIC2LnY0er+Gz5P55jNSEksAjLwlDVQIetdan14YQ4s9WG6WeowLCOtdR9uR1sZH8q7lQ9AE9Ja8+EWrCX7cJ23CuMQTA2UyPI+3IKyUh/Km/X/T4N6otoHfRqkwpiyLEtBWQNLG30V+KpyIiznKy2VVmCsUncqM6GOsUqdWYGyquTCRDB2pURa1pt1N25HWWaJUM9V5c8x1diqcirUcFUxi1Yjq+qZUPPwtwcaNQzGUvLSxmIF+qqUEvXkVRqIFdhrg4RY+iS4B1p9XQlRw1bNFoYF1erOKdS8JCymqyYLQi1d7YNJzWrCkkK1gZKwmKIaLQk1FLV/8izOhLpqtcyJFR79KteEasJquiissb1mkv0a6a+9rvzXSDvNrB6su6NmmAWb6qxps2ATjTWDJFh7V03500TTPTVNEmyqqWZcDtbaU9PlQA1pNVkHNtBdM68Da22vvbo82EQzzbwWrK2fZpIGG+2rmZSDdbfVzH+cqLmvpqkJm+qnGdWEdTfUzJJh3f00g2RYzlxaN1bgroo/UTTQXatQF9bVXnt1mbCRfppxUVhnS828JmyktaZNhQ101gxKwtqbaga/EdbeUDOrCDfvqL1A+nkWXVKW+f/Nw/8AUEsDBBQAAAAIACl7nl2yjPvRgQAAAKcAAABHAAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5TZW1hbnRpY01vZGVsL2RlZmluaXRpb24ucGJpc20ljUEOwiAQRfecghCXylTjqncw8QqVDnZMYRpm0k3Tuwth+/Lff4ex1l0kLJgmN1q3qG4yAsy448obFp8oFBaO6gMn+AnnW58LxOlTKAApJpBKslJ48Yxr1SNlUuL8Lu1FCQXufvADdNm3I3dt9R2L1GGrP/2jM0FVyl+p8DjNaf5QSwMEFAAAAAgAKXueXQsj/LC7AAAAGgEAAC0AAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLnBiaXA9jrEOwjAMRPd+RRQxQgIrGzsDAsGCGNLg0kBbR7GphCr+HacFlpP8fOfzUCilZ+RraJ1eK10zR1pbe4UeGoyQTBt8QsKKjcfW3gm7xWQnW7kyBW9jGeIou5QTHIDsyizN0k5Gk0N6npt6SBRkkCZxTMxJonKeSehZgFLDqLJKEDGx8B8RFh3XOX/aHtWB3QNqbK7y537yfo3v4qeXsYSAOXQ3+t/S0Lmygc2TcQ8e5bGX7Dg9oci5d/EBUEsBAhQDFAAAAAgAZHueXb9NxJYqAAAALQAAACMAAAAAAAAAAAAAAKSBAAAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS8uZ2l0aWdub3JlUEsBAhQDFAAAAAgAZHueXZ9E74uAAwAAIQcAACIAAAAAAAAAAAAAAKSBawAAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9SRUFETUUubWRQSwECFAMUAAAACAApe55dm87/tTABAADsAgAAXQAAAAAAAAAAAAAApIErBAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvcGFnZS5qc29uUEsBAhQDFAAAAAgAKXueXSkm5TKkAgAAWw0AAG8AAAAAAAAAAAAAAKSB1gUAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfMS92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl2QU0NgsQIAAFQNAABvAAAAAAAAAAAAAACkgQcJAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2NoYXJ0XzIvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dlf6WMaoCAABMDQAAbwAAAAAAAAAAAAAApIFFDAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9jaGFydF8zL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXS0TAGSxAgAAVA0AAG8AAAAAAAAAAAAAAKSBfA8AAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfNC92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl0jLH1bBgIAAEwHAABwAAAAAAAAAAAAAACkgboSAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2ZpbHRlcl8xL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXdSMqRMIAgAAXwcAAHAAAAAAAAAAAAAAAKSBThUAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMvZmlsdGVyXzIvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55d7+XCoQYCAABQBwAAcAAAAAAAAAAAAAAApIHkFwAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfMy92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl3QwbC0BgIAAFEHAABwAAAAAAAAAAAAAACkgXgaAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2ZpbHRlcl80L3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXdkdJX/yAQAAQwYAAG0AAAAAAAAAAAAAAKSBDB0AAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMva3BpXzEvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dZraMmPkBAABQBgAAbQAAAAAAAAAAAAAApIGJHwAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9rcGlfMi92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl1vkCgh9AEAAEcGAABtAAAAAAAAAAAAAACkgQ0iAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL2twaV8zL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXdC+RwEAAgAAbAYAAG0AAAAAAAAAAAAAAKSBjCQAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvSW50ZXJuc2hpcFRyYWNraW5nL3Zpc3VhbHMva3BpXzQvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55d8pXiwLMBAACuAwAAcAAAAAAAAAAAAAAApIEXJwAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9JbnRlcm5zaGlwVHJhY2tpbmcvdmlzdWFscy9zdWJ0aXRsZS92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl2tmifxfAEAAIQDAABtAAAAAAAAAAAAAACkgVgpAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL0ludGVybnNoaXBUcmFja2luZy92aXN1YWxzL3RpdGxlL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXbfioYcrAQAA4AIAAFcAAAAAAAAAAAAAAKSBXysAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3BhZ2UuanNvblBLAQIUAxQAAAAIACl7nl1Ogvo5qwIAADENAABpAAAAAAAAAAAAAACkgf8sAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2NoYXJ0XzEvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dXpEwO6kCAABEDQAAaQAAAAAAAAAAAAAApIExMAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9jaGFydF8yL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXWNduu+9AgAAaQ0AAGkAAAAAAAAAAAAAAKSBYTMAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvY2hhcnRfMy92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl3FoDEatQIAAEUNAABpAAAAAAAAAAAAAACkgaU2AABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2NoYXJ0XzQvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dUFxJ/f4BAAA3BwAAagAAAAAAAAAAAAAApIHhOQAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfMS92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl3+5lYNAQIAAE0HAABqAAAAAAAAAAAAAACkgWc8AABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2ZpbHRlcl8yL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXfVAOEUDAgAAUAcAAGoAAAAAAAAAAAAAAKSB8D4AAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvZmlsdGVyXzMvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dc+q3fAICAABFBwAAagAAAAAAAAAAAAAApIF7QQAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9maWx0ZXJfNC92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl18aj+17AEAAD0GAABnAAAAAAAAAAAAAACkgQVEAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2twaV8xL3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXZgtSPrvAQAAQQYAAGcAAAAAAAAAAAAAAKSBdkYAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMva3BpXzIvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55dh1/ZSfcBAABQBgAAZwAAAAAAAAAAAAAApIHqSAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy9rcGlfMy92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl34KaaP9wEAAFQGAABnAAAAAAAAAAAAAACkgWZLAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL1Zpc2FUcmFja2luZy92aXN1YWxzL2twaV80L3Zpc3VhbC5qc29uUEsBAhQDFAAAAAgAKXueXfKV4sCzAQAArgMAAGoAAAAAAAAAAAAAAKSB4k0AAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuUmVwb3J0L2RlZmluaXRpb24vcGFnZXMvVmlzYVRyYWNraW5nL3Zpc3VhbHMvc3VidGl0bGUvdmlzdWFsLmpzb25QSwECFAMUAAAACAApe55d9zomMHkBAAB+AwAAZwAAAAAAAAAAAAAApIEdUAAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9wYWdlcy9WaXNhVHJhY2tpbmcvdmlzdWFscy90aXRsZS92aXN1YWwuanNvblBLAQIUAxQAAAAIACl7nl1F+YrEpAAAAOUAAABLAAAAAAAAAAAAAACkgRtSAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3BhZ2VzL3BhZ2VzLmpzb25QSwECFAMUAAAACAApe55dDh0GZ3IAAACQAAAARgAAAAAAAAAAAAAApIEoUwAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5SZXBvcnQvZGVmaW5pdGlvbi9yZXBvcnQuanNvblBLAQIUAxQAAAAIACl7nl1sr40PdQAAAJYAAABHAAAAAAAAAAAAAACkgf5TAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uL3ZlcnNpb24uanNvblBLAQIUAxQAAAAIACl7nl1gxdkBrwAAAPIAAAA/AAAAAAAAAAAAAACkgdhUAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlJlcG9ydC9kZWZpbml0aW9uLnBiaXJQSwECFAMUAAAACAApe55drfc5ySUAAAAjAAAATwAAAAAAAAAAAAAApIHkVQAAVkxVIFN0YWtlaG9sZGVyIFBvd2VyIEJJL1ZMVSBTdGFrZWhvbGRlci5TZW1hbnRpY01vZGVsL2RlZmluaXRpb24vZGF0YWJhc2UudG1kbFBLAQIUAxQAAAAIACl7nl2wPsVKdwAAAJAAAABMAAAAAAAAAAAAAACkgXZWAABWTFUgU3Rha2Vob2xkZXIgUG93ZXIgQkkvVkxVIFN0YWtlaG9sZGVyLlNlbWFudGljTW9kZWwvZGVmaW5pdGlvbi9tb2RlbC50bWRsUEsBAhQDFAAAAAgAKXueXdIPfcoQBAAAsR8AAFkAAAAAAAAAAAAAAKSBV1cAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuU2VtYW50aWNNb2RlbC9kZWZpbml0aW9uL3RhYmxlcy9JbnRlcm5zaGlwcy50bWRsUEsBAhQDFAAAAAgAKXueXTTbH62OBQAAqDEAAFMAAAAAAAAAAAAAAKSB3lsAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuU2VtYW50aWNNb2RlbC9kZWZpbml0aW9uL3RhYmxlcy9WaXNhcy50bWRsUEsBAhQDFAAAAAgAKXueXbKM+9GBAAAApwAAAEcAAAAAAAAAAAAAAKSB3WEAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIuU2VtYW50aWNNb2RlbC9kZWZpbml0aW9uLnBiaXNtUEsBAhQDFAAAAAgAKXueXQsj/LC7AAAAGgEAAC0AAAAAAAAAAAAAAKSBw2IAAFZMVSBTdGFrZWhvbGRlciBQb3dlciBCSS9WTFUgU3Rha2Vob2xkZXIucGJpcFBLBQYAAAAAKgAqAB0XAADJYwAAAAA=';
+</script>
+<script>
+'use strict';
+
+const pageSizes = {visas:1,followups:1,internships:1};
+const registerPageSize = 25;
+
+function paginate(rows, screen, renderRows) {
+  if (!rows.length) return renderRows(rows);
+  const pages = Math.ceil(rows.length / registerPageSize);
+  const current = Math.max(1,Math.min(pages,pageSizes[screen]));
+  const start = (current-1)*registerPageSize;
+  const end = Math.min(rows.length,start+registerPageSize);
+  const control = (caption,page,disabled) => '<button type="button" class="btn" data-action="register-page" data-value="'+screen+':'+page+'"'+(disabled?' disabled':'')+'>'+caption+'</button>';
+  return renderRows(rows.slice(start,end))+(pages>1?'<div class="row register-page">'+
+    '<span class="muted">Showing '+number(start+1)+'–'+number(end)+' of '+number(rows.length)+' · Page '+number(current)+' of '+number(pages)+'</span>'+
+    '<div class="actions">'+control('Previous',current-1,current===1)+control('Next',current+1,current===pages)+'</div></div>':'');
+}
+function snapshots() {
+  return button('Download Power BI report','stakeholder-export','project','primary')+
+    button('Export PowerPoint','stakeholder-export','pptx')+button('Export Power BI data','stakeholder-export','powerbi');
+}
+function donut(rows,label) {
+  const total = rows.reduce((sum,[,value])=>sum+value,0);
+  if (!total) return empty('No records in this view.');
+  let running = 0;
+  const chart = rows.map(([name,value],i)=>{
+    const colour=MobilityAnalytics.colours[i%MobilityAnalytics.colours.length];
+    const start=running;
+    const end=(running+=value)/total*100;
+    return {name,value,colour,start:start/total*100,end};
+  });
+  const gradient = chart.filter(item=>item.value).map(({colour,start,end})=>colour+' '+start+'% '+end+'%').join(',');
+  return '<div class="donut-layout"><div class="donut" role="img" aria-label="'+esc(label)+' · '+number(total)+' records" style="--segments:conic-gradient('+gradient+')">'+
+    '<div aria-hidden="true"><strong>'+number(total)+'</strong><small>records</small></div></div><ul class="chart-legend">'+
+    chart.map(({name,value,colour})=>'<li><span class="swatch" aria-hidden="true" style="--swatch:'+colour+'"></span><span>'+esc(name)+'</span>'+
+      '<strong>'+number(value)+' <small>· '+Math.round(value/total*100)+'%</small></strong></li>').join('')+'</ul></div>';
+}
+function columns(rows, description) {
+  if (!rows.some(([,value])=>value)) return empty('No expiring visas in this period.');
+  const max=Math.max(1,...rows.map(([,value])=>value));
+  return '<div class="column-chart" role="list" aria-label="'+esc(description)+'">'+rows.map(([label,value])=>
+    '<div class="column-point" role="listitem" aria-label="'+esc(label+': '+number(value))+'"><div class="column-well" aria-hidden="true">'+
+    '<b>'+number(value)+'</b><span style="height:'+Math.round(85*value/max)+'%"></span></div><div aria-hidden="true">'+esc(label)+'</div></div>').join('')+'</div>';
+}
+function visaCharts(summary, options = {}) {
+  const heading = options?.heading ? '<h2 class="dashboard-heading">'+esc(options.heading)+'</h2>' : '';
+  return heading+'<div class="split">'+
+    panel(bars(summary.expiry)+(options.links?'<div class="actions">'+button('Review expiry follow-ups','check-tab','followups')+'</div>':''),'Visa expiry')+
+    panel(donut(summary.documents,'Visa document status'),'Document status')+
+    panel(bars(MobilityAnalytics.top(summary.atRiskByFaculty))+'<p class="sub">Expired or due within 30 days. Records without a date appear in the expiry chart.</p>','Visa follow-ups by faculty')+
+    panel(columns(summary.upcoming,'Upcoming expiry by month')+'<p class="sub">Six calendar months from the current month, counting upcoming dates only.</p>','Upcoming expiry by month')+'</div>';
+}
+function internshipCharts(summary, options = {}) {
+  const heading = options?.heading ? '<h2 class="dashboard-heading">'+esc(options.heading)+'</h2>' : '';
+  return heading+'<div class="split">'+
+    panel(bars(summary.status)+(options.links?'<div class="actions">'+button('Open internship tracker','check-tab','internships')+'</div>':''),'Internship status')+
+    panel(donut(MobilityAnalytics.top(summary.nationalities),'Nationalities of interns'),'Internships by nationality')+
+    panel(bars(MobilityAnalytics.top(summary.departments)),'Placements by department')+
+    panel(bars(summary.durations)+'<p class="sub">Counts calendar days including the first and last day.</p>','Placement duration')+'</div>';
+}
+function stakeholderExport(type) {
+  if (type==='project') {
+    const bytes=Uint8Array.from(atob(fictionalPowerBiProject), character=>character.charCodeAt(0));
+    Sheets.download('VLU Stakeholder Power BI.zip',new Blob([bytes],{type:'application/zip'}));
+    return;
+  }
+  const name='vlu-stakeholder-'+today();
+  if (type==='powerbi') {
+    downloadExcel(name+'-power-bi',MobilityAnalytics.datasets(data));
+    return;
+  }
+  const snapshot = {
+    asOf:dateLabel(today()),
+    mobility:totals(data.programs,data.students),
+    visas:MobilityAnalytics.visas(data.visas),
+    internships:MobilityAnalytics.internships(data.internships)
+  };
+  Sheets.download(name+'.pptx',StakeholderSlides.make(snapshot));
+}
+</script>
+<script>
+'use strict';
+
+const StakeholderSlides = (() => {
+  const sheets = typeof module==='undefined' ? Sheets : require('./workbooks.js');
+  const analytics = typeof module==='undefined' ? MobilityAnalytics : require('./analytics.js');
+  const p = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+  const a = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const r = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const namespace = ' xmlns:p="'+p+'" xmlns:a="'+a+'" xmlns:r="'+r+'"';
+  const emf = value => Math.round(value*914400);
+  const ink = '15283C', blue = '2457A7', muted = '4E6071', line = 'D7E0E9', paper = 'F3F6FA';
+  const money = value => Number(value).toLocaleString('en');
+  const escaped = value => String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const shorten = (value,length) => value.length>length ? value.slice(0,length-1)+'…' : value;
+  const fill = colour => '<a:solidFill><a:srgbClr val="'+colour+'"/></a:solidFill>';
+  const lineXml = colour => '<a:ln>'+ (colour?fill(colour):'<a:noFill/>')+'</a:ln>';
+  const boxXml = (x,y,w,h) => '<a:xfrm><a:off x="'+emf(x)+'" y="'+emf(y)+'"/><a:ext cx="'+emf(w)+'" cy="'+emf(h)+'"/></a:xfrm>';
+  const tree = body => '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+body+'</p:spTree>';
+  const mapping = '<p:clrMap accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" bg1="lt1" bg2="lt2" folHlink="folHlink" hlink="hlink" tx1="dk1" tx2="dk2"/>';
+  const inherited = '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>';
+  function relationship(rows) {
+    return '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rows.map(([key,kind,target])=>
+      '<Relationship Id="'+key+'" Type="'+r+'/'+kind+'" Target="'+target+'"/>').join('')+'</Relationships>';
+  }
+  function theme() {
+    const palette={dk1:ink,lt1:'FFFFFF',dk2:'0D2850',lt2:paper,accent1:blue,accent2:'168074',accent3:'BD641D',
+      accent4:'7256A8',accent5:'477A38',accent6:'9E4164',hlink:blue,folHlink:'7256A8'};
+    const themeFill='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+    const fonts=tag=>'<a:'+tag+'><a:latin typeface="Aptos"/><a:ea typeface=""/><a:cs typeface=""/></a:'+tag+'>';
+    return '<a:theme xmlns:a="'+a+'" name="VLU Mobility"><a:themeElements><a:clrScheme name="Mobility">'+
+      Object.entries(palette).map(([key,value])=>'<a:'+key+'><a:srgbClr val="'+value+'"/></a:'+key+'>').join('')+
+      '</a:clrScheme><a:fontScheme name="Aptos">'+fonts('majorFont')+fonts('minorFont')+'</a:fontScheme>'+
+      '<a:fmtScheme name="Simple"><a:fillStyleLst>'+themeFill.repeat(3)+'</a:fillStyleLst><a:lnStyleLst>'+
+      [9525,19050,28575].map(width=>'<a:ln w="'+width+'">'+themeFill+'<a:prstDash val="solid"/></a:ln>').join('')+
+      '</a:lnStyleLst><a:effectStyleLst>'+'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)+
+      '</a:effectStyleLst><a:bgFillStyleLst>'+themeFill.repeat(3)+'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+  }
+  function builder() {
+    let next=1;
+    const parts=[];
+    function shape(name,x,y,w,h,colour,border,body='') {
+      const id=++next;
+      parts.push('<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="'+escaped(name)+'"/><p:cNvSpPr'+(body?' txBox="1"':'')+
+        '/><p:nvPr/></p:nvSpPr><p:spPr>'+boxXml(x,y,w,h)+'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'+
+        (colour?fill(colour):'<a:noFill/>')+lineXml(border)+'</p:spPr>'+body+'</p:sp>');
+    }
+    const rect=(x,y,w,h,colour,border)=>shape('Panel',x,y,w,h,colour,border);
+    function text(value,x,y,w,h,style={}) {
+      const {size=12,bold=false,colour=ink,align='l'}=style;
+      shape('Text',x,y,w,h,null,null,'<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" wrap="none" anchor="ctr"/><a:lstStyle/>'+
+        '<a:p><a:pPr algn="'+align+'"/><a:r><a:rPr lang="en-GB" sz="'+size*100+'" b="'+Number(bold)+'">'+fill(colour)+'<a:latin typeface="Aptos"/>'+
+        '</a:rPr><a:t>'+escaped(value)+'</a:t></a:r><a:endParaRPr lang="en-GB"/></a:p></p:txBody>');
+    }
+    const valueText=value=>typeof value==='number'?money(value):String(value);
+    function base(title,subtitle,number,asOf) {
+      rect(0,0,13.333,7.5,paper);
+      rect(0,0,13.333,.11,blue);
+      text('VLU MOBILITY  /  STAKEHOLDER SNAPSHOT',.52,.33,10,.28,{size:10,bold:true,colour:blue});
+      text(title,.52,.67,12.2,.55,{size:31,bold:true});
+      text(subtitle,.52,1.30,12.2,.32,{size:13,colour:muted});
+      text('Fictional demonstration data  /  '+asOf,.52,7.13,10,.24,{size:10,colour:muted});
+      text(String(number).padStart(2,'0'),12.0,7.13,.8,.24,{size:10,colour:muted,align:'r'});
+    }
+    function cards(metrics) {
+      const width=(12.29-(metrics.length-1)*.15)/metrics.length;
+      metrics.forEach(([label,value,caption],index)=>{
+        const x=.52+index*(width+.15);
+        rect(x,1.83,width,1.12,'FFFFFF',line);
+        text(label,x+.17,1.92,width-.34,.25,{size:11,colour:muted});
+        text(valueText(value),x+.17,2.16,width-.34,.44,{size:24,bold:true});
+        text(caption,x+.17,2.64,width-.34,.22,{size:9,colour:muted});
+      });
+    }
+    function barChart(title,caption,rows,x,{colour=blue, scale}={}) {
+      const w=6.06, y=3.14, h=3.72;
+      rect(x,y,w,h,'FFFFFF',line);
+      text(title,x+.17,y+.15,w-.34,.33,{size:17,bold:true});
+      text(caption,x+.17,y+.53,w-.34,.25,{size:9,colour:muted});
+      if (!rows.length || !rows.some(([,count])=>count)) {
+        text('No records in this view.',x+.17,y+1.06,w-.34,.30,{size:12,colour:muted});
+        return;
+      }
+      const max=scale||Math.max(1,...rows.map(([,count])=>count));
+      const spacing=Math.min(.43,2.76/rows.length);
+      rows.forEach(([label,count],index)=>{
+        const vertical=y+.91+index*spacing;
+        text(shorten(label,24),x+.17,vertical,1.78,.28,{size:10});
+        rect(x+2.04,vertical+.079,3.14,.12,paper);
+        if(count) rect(x+2.04,vertical+.079,3.14*count/max,.12,colour);
+        text(money(count),x+5.19,vertical,.68,.28,{size:10,bold:true,align:'r'});
+      });
+    }
+    return {base,cards,barChart,xml:()=>'<p:sld'+namespace+'><p:cSld>'+tree(parts.join(''))+'</p:cSld>'+inherited+'</p:sld>'};
+  }
+
+  function slideContent({asOf,mobility,visas,internships}) {
+    const home=builder(), visa=builder(), placement=builder(), mix=builder();
+    home.base('International mobility at a glance','Planned places and actual participants across all programmes.',1,asOf);
+    home.cards([
+      ['Roster entries',mobility.roster.length,'Student-programme records'],
+      ['Inbound actual',mobility.inbound.actual,'Eligible participants'],
+      ['Outbound actual',mobility.outbound.actual,'Eligible participants'],
+      ['Open follow-ups',mobility.roster.filter(row=>row.followUp&&row.status!=='Withdrawn').length,'Non-withdrawn roster entries']
+    ]);
+    const scale=Math.max(1,mobility.inbound.planned,mobility.inbound.actual,mobility.outbound.planned,mobility.outbound.actual);
+    home.barChart('Inbound participation','Actual counts In progress or Completed.',[['Planned',mobility.inbound.planned],['Actual',mobility.inbound.actual]],.52,{scale});
+    home.barChart('Outbound participation','Headcounts exclude online and cancelled programmes.',[['Planned',mobility.outbound.planned],['Actual',mobility.outbound.actual]],6.75,{scale,colour:'168074'});
+    visa.base('Visa expiry and follow-ups','Prioritise expired records, upcoming deadlines and missing dates.',2,asOf);
+    visa.cards([
+      ['Visa records',visas.count,'All Check In visa records'],
+      ['Expired',visas.expired,'Before the snapshot date'],
+      ['Due next 30 days',visas.dueSoon,'Includes the snapshot date'],
+      ['Expiry date missing',visas.missing,'Needs a date to assess urgency']
+    ]);
+    visa.barChart('Visa expiry windows','Mutually exclusive bands as of the snapshot date.',visas.expiry,.52);
+    visa.barChart('Follow-ups by faculty','Expired or due within 30 days.',analytics.top(visas.atRiskByFaculty,5),6.75,{colour:'BD641D'});
+    placement.base('Internship placements','Monitor progress, matching and department workload.',3,asOf);
+    placement.cards([
+      ['Placements',internships.count,'All Check In internship records'],
+      ['Awaiting match',internships.awaiting,'Placement matching pending'],
+      ['In progress',internships.ongoing,'Current placement status'],
+      ['Average duration',internships.avg===null?'—':money(internships.avg)+' days','Records with both dates']
+    ]);
+    placement.barChart('Placement status','Current status in the internship register.',internships.status,.52);
+    placement.barChart('Placements by department','Largest departments shown first.',analytics.top(internships.departments,5),6.75,{colour:'168074'});
+    mix.base('Documents and placement mix','Supporting breakdowns for follow-up and placement planning.',4,asOf);
+    mix.cards([
+      ['Visa documents complete',visas.documents.find(([status])=>status==='Complete')?.[1]||0,'Document status in Check In'],
+      ['Internships completed',internships.completed,'Current placement status']
+    ]);
+    mix.barChart('Visa document status','Each visa record contributes once.',visas.documents,.52);
+    mix.barChart('Placement duration','Calendar days including start and end dates.',internships.durations,6.75,{colour:'7256A8'});
+    return [home,visa,placement,mix].map(slide=>slide.xml());
+  }
+
+  function make(snapshot) {
+    const slides=slideContent(snapshot);
+    const fileType='application/vnd.openxmlformats-officedocument.presentationml.';
+    const overrides=[
+      ['/ppt/presentation.xml','presentation.main+xml'],['/ppt/slideMasters/slideMaster1.xml','slideMaster+xml'],
+      ['/ppt/slideLayouts/slideLayout1.xml','slideLayout+xml'],
+      ...slides.map((_,i)=>['/ppt/slides/slide'+(i+1)+'.xml','slide+xml'])
+    ];
+    const files={
+      '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'+
+        overrides.map(([name,type])=>'<Override PartName="'+name+'" ContentType="'+fileType+type+'"/>').join('')+'</Types>',
+      '_rels/.rels':relationship([['rId1','officeDocument','ppt/presentation.xml']]),
+      'ppt/presentation.xml':'<p:presentation'+namespace+'><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+
+        slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(2+i)+'"/>').join('')+
+        '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>',
+      'ppt/_rels/presentation.xml.rels':relationship([['rId1','slideMaster','slideMasters/slideMaster1.xml'],
+        ...slides.map((_,i)=>['rId'+(2+i),'slide','slides/slide'+(i+1)+'.xml'])]),
+      'ppt/slideMasters/slideMaster1.xml':'<p:sldMaster'+namespace+'><p:cSld>'+tree('')+'</p:cSld>'+mapping+
+        '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>',
+      'ppt/slideMasters/_rels/slideMaster1.xml.rels':relationship([['rId1','slideLayout','../slideLayouts/slideLayout1.xml'],['rId2','theme','../theme/theme1.xml']]),
+      'ppt/slideLayouts/slideLayout1.xml':'<p:sldLayout'+namespace+' type="blank" preserve="1"><p:cSld name="Blank">'+tree('')+'</p:cSld>'+inherited+'</p:sldLayout>',
+      'ppt/slideLayouts/_rels/slideLayout1.xml.rels':relationship([['rId1','slideMaster','../slideMasters/slideMaster1.xml']]),
+      'ppt/theme/theme1.xml':theme()
+    };
+    slides.forEach((xml,index)=>{
+      files['ppt/slides/slide'+(index+1)+'.xml']=xml;
+      files['ppt/slides/_rels/slide'+(index+1)+'.xml.rels']=relationship([['rId1','slideLayout','../slideLayouts/slideLayout1.xml']]);
+    });
+    return sheets.zip(files,'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  }
+  return {make};
+})();
+if(typeof module!=='undefined') module.exports=StakeholderSlides;
+</script>
+<script>
+'use strict';
+
+let checkInTab = 'summary';
+let followUpWindow = '30';
+const visaBands = ['Expired','Within 30 days','31–60 days','61–90 days','Over 90 days','Date missing'];
+const importKinds = {
+  students:'Student roster',
+  programs:'Programmes',
+  agreements:'Agreements',
+  visas:'Visa tracking',
+  internships:'Internships'
+};
+const prefixes = {students:'S',programs:'P',agreements:'A',visas:'V',internships:'I',tasks:'T'};
+const columnMenus = {
+  students:{status:Mobility.statuses},
+  programs:{direction:Mobility.directions,status:Mobility.phases,mode:['Onsite','Online']},
+  agreements:{status:Mobility.agreementStatuses},
+  visas:{status:Mobility.visaDocuments,programmeType:Mobility.visaPrograms},
+  internships:{status:Mobility.internshipStatuses}
+};
+const dateColumns = new Set(['arrival','departure','start','end','signed','expires','expiry']);
+const numberColumns = new Set(['planned','revenue','cost']);
+const manualDrafts = Object.create(null);
+let manualKind = 'students';
+
+function checkIn() {
+  const sections = [
+    ['summary','Overview'],['visas','Visa tracking'],['followups','Expiry follow-ups'],['internships','Internships']
+  ];
+  const tabButtons = sections.map(([value,label])=>'<button type="button" class="btn" aria-pressed="'+String(checkInTab===value)+'" data-action="check-tab" data-value="'+value+'">'+label+'</button>').join('');
+  const content = {summary:checkSummary,visas:visaTracking,followups:visaFollowUps,internships:internshipTracking};
+  return page('Check In','Track visa expiry and internships using fictional records.',
+    (checkInTab==='summary'?snapshots():'')+button('Import or enter rows','go','import'),
+    '<nav class="check-tabs" aria-label="Check In sections">'+tabButtons+'</nav>'+content[checkInTab]());
+}
+function checkSummary() {
+  const visa=MobilityAnalytics.visas(data.visas);
+  const intern=MobilityAnalytics.internships(data.internships);
+  const total = new Set(data.students.map(row=>key(row.ref))).size;
+  return '<div class="cards">'+[
+    metric('Students in mobility roster',number(total),'Unique student references'),
+    metric('Visa records',number(visa.count),'Check In register'),
+    metric('Expired',number(visa.expired),'Expiry before today'),
+    metric('Due within 30 days',number(visa.dueSoon),'Includes today'),
+    metric('No expiry date',number(visa.missing),'Review missing dates'),
+    metric('Internships',number(intern.count),number(intern.ongoing)+' in progress')
+  ].join('')+'</div>'+
+    '<p class="sub snapshot-label">Full Check In snapshot · '+dateLabel(Mobility.today())+' · PowerPoint and data exports use all current records. The Power BI project contains the fictional sample snapshot.</p>'+
+    visaCharts(visa,{heading:'Visa tracking overview',links:true})+
+    internshipCharts(intern,{heading:'Internship tracking overview',links:true});
+}
+function visaRows(screen) {
+  const f = filters[screen];
+  return data.visas.filter(row=>(!f.faculty||row.faculty===f.faculty) && (!f.programmeType||row.programmeType===f.programmeType) &&
+    (!f.search||hasText(f.search,row.name,row.ref,row.nationality,row.faculty,row.followUp)) &&
+    (!f.status||Mobility.expiryStatus(row.expiry)===f.status))
+    .sort((a,b)=>(a.expiry||'9999').localeCompare(b.expiry||'9999') || a.name.localeCompare(b.name));
+}
+function visaFilters(screen) {
+  return '<div class="filters">'+filterInput('Search students','search',screen,'search')+
+    filterSelect('Faculty','faculty',stringSet([...data.faculties,...data.visas.map(row=>row.faculty)]),screen,'All faculties')+
+    filterSelect('Programme type','programmeType',Mobility.visaPrograms,screen,'All types')+
+    (screen==='visas'?filterSelect('Expiry status','status',visaBands,screen,'All statuses'):'')+
+    button('Clear filters','clear',screen)+'</div>';
+}
+function expiryBadge(value) {
+  const status=Mobility.expiryStatus(value);
+  const className = ['Expired','Within 30 days','Date missing'].includes(status)?' warn':'';
+  return '<span class="pill'+className+'">'+esc(status)+'</span>';
+}
+function visaTable(rows,followUp=false) {
+  return table(['Student','Faculty','Visa expiry','Expiry status','Documents','Follow-up','Actions'],rows.map(row=>[
+    esc(row.name)+'<br><small class="muted">'+esc([row.ref,row.nationality,row.programmeType].filter(Boolean).join(' · '))+'</small>',
+    esc(row.faculty),dateLabel(row.expiry),expiryBadge(row.expiry),pill(row.status),esc(row.followUp||'—'),
+    '<div class="actions">'+(canEdit()?button('Edit','edit','visas:'+row.id):'')+
+    (followUp?button('Reminder text','visa-reminder',row.id):'')+'</div>'
+  ]));
+}
+function visaTracking() {
+  const rows=visaRows('visas');
+  return panel('<div class="row"><h2>Visa tracking</h2><div class="actions">'+
+    button('Export current view','check-export','visas')+(canEdit()?button('+ Add visa record','edit','visas:','primary'):'')+'</div></div>'+
+    visaFilters('visas')+'<p class="sub">'+number(rows.length)+' matching records · earliest expiry first</p>'+paginate(rows,'visas',visaTable))+
+    visaCharts(MobilityAnalytics.visas(rows),{heading:'Visa charts · current filters'});
+}
+function followUpRows() {
+  const date=Mobility.today();
+  return visaRows('followups').filter(row=>{
+    const days=Mobility.daysUntil(row.expiry,date);
+    if (followUpWindow==='missing') return days===null;
+    if (days===null) return false;
+    if (followUpWindow==='expired') return days<0;
+    return days>=0 && days<=Number(followUpWindow);
+  });
+}
+function visaFollowUps() {
+  const rows=followUpRows();
+  return panel('<div class="row"><h2>Expiry follow-ups</h2>'+button('Export current view','check-export','followups')+'</div>'+
+    '<div class="filters">'+select('Expiry window','window',[['expired','Expired'],['30','Next 30 days'],['60','Next 60 days'],['90','Next 90 days'],['missing','No expiry date']],followUpWindow,'id="follow-window"')+'</div>'+
+    visaFilters('followups')+'<p class="sub">'+number(rows.length)+' matching records · as of '+dateLabel(Mobility.today())+'</p>'+paginate(rows,'followups',part=>visaTable(part,true)));
+}
+function internshipRows() {
+  const f=filters.internships;
+  return data.internships.filter(row=>(!f.department||row.department===f.department) && (!f.status||row.status===f.status) &&
+    (!f.search||hasText(f.search,row.ref,row.name,row.institution,row.position,row.nationality,row.supervisor)))
+    .sort((a,b)=>a.start.localeCompare(b.start)||a.name.localeCompare(b.name));
+}
+function internshipTracking() {
+  const rows=internshipRows();
+  const summary=MobilityAnalytics.internships(rows);
+  return '<div class="cards">'+[
+    metric('Placements in view',number(summary.count)),
+    metric('Awaiting match',number(summary.awaiting)),
+    metric('In progress',number(summary.ongoing)),
+    metric('Average duration',summary.avg===null?'—':number(summary.avg)+' days','Placements with both dates')
+  ].join('')+'</div>'+
+  panel('<div class="row"><h2>Internship tracker</h2><div class="actions">'+
+    button('Export current view','check-export','internships')+(canEdit()?button('+ Add internship','edit','internships:','primary'):'')+'</div></div>'+
+    '<div class="filters">'+filterInput('Search internships','search','internships','search')+
+    filterSelect('Department','department',stringSet(data.internships.map(row=>row.department)),'internships','All departments')+
+    filterSelect('Status','status',Mobility.internshipStatuses,'internships','All statuses')+button('Clear filters','clear','internships')+'</div>'+
+    paginate(rows,'internships',part=>table(['Student','Placement','Dates','Status','Supervisor',''],part.map(row=>[
+      esc(row.name)+'<br><small class="muted">'+esc([row.ref,row.nationality,row.institution].filter(Boolean).join(' · '))+'</small>',
+      esc(row.position)+'<br><small class="muted">'+esc(row.department)+'</small>',
+      dateLabel(row.start)+' – '+dateLabel(row.end),pill(row.status),esc(row.supervisor||'—'),canEdit()?button('Edit','edit','internships:'+row.id):''
+    ]))))+
+  internshipCharts(summary,{heading:'Internship charts · current filters'});
+}
+function checkExport(kind) {
+  const rows = kind==='internships'?internshipRows():kind==='followups'?followUpRows():visaRows('visas');
+  const recordKind=kind==='internships'?'internships':'visas';
+  const grid=csvRows(recordKind,rows);
+  if (recordKind==='visas') {
+    grid[0].push('Expiry status','Days until expiry');
+    rows.forEach((row,i)=>grid[i+1].push(Mobility.expiryStatus(row.expiry),Mobility.daysUntil(row.expiry)??''));
+  }
+  downloadExcel('vlu-check-in-'+kind,[[importKinds[recordKind],grid]]);
+}
+function reminder(rowId) {
+  const row=data.visas.find(item=>item.id===rowId);
+  if (!row) return;
+  const due=row.expiry?'The visa expiry date in the demo record is '+dateLabel(row.expiry)+'.':'The demo record does not have a confirmed visa expiry date.';
+  const action=row.followUp || 'Please confirm the document checklist and next step with the International Mobility Center.';
+  const text='Hello '+row.name+',\n\n'+due+'\n'+action+'\n\nThank you,\nInternational Mobility Center demo';
+  dialogBody.innerHTML='<div class="row"><h2 id="editor-title">Reminder draft</h2>'+button('Close','dismiss')+'</div><p class="sub">Fictional draft for review.</p>'+
+    '<label class="field">Message<textarea id="reminder-text" rows="8" readonly>'+esc(text)+'</textarea></label>'+
+    '<div class="actions" style="margin-top:.65rem">'+button('Copy draft','copy-reminder','','primary')+'</div>';
+  dialog.showModal();
+}
+async function copyReminder() {
+  const area=document.querySelector('#reminder-text');
+  try {
+    await navigator.clipboard.writeText(area.value);
+    notify('Draft copied.');
+  } catch {
+    area.focus();
+    area.select();
+    notify('Text selected. Use your browser’s Copy command.');
+  }
+}
+function templateField(kind,field,label,value='',prefix='') {
+  const menu=columnMenus[kind]?.[field];
+  const name=prefix+field;
+  if (menu) return select(label,name,[['','Choose…'],...menu],value);
+  if ((field==='faculty'||field==='department') && kind!=='programs') {
+    return input(label,name,value,'text','maxlength="160"');
+  }
+  return input(label,name,value,dateColumns.has(field)?'date':numberColumns.has(field)?'number':'text',
+    numberColumns.has(field)?'min="0" step="any"':'maxlength="180"');
+}
+function checkInEditorFields(kind,row) {
+  return Mobility.fields[kind].map((field,i)=>templateField(kind,field,Mobility.layouts[kind][i],row[field]??'')).join('');
+}
+function manualRows() {
+  return (manualDrafts[manualKind] ||= [{}]);
+}
+function manualForm() {
+  const kind=manualKind;
+  const rows=manualRows();
+  return '<form id="manual-import-form">'+select('Manual entry type','manualKind',Object.entries(importKinds),kind,'id="manual-kind"')+
+    '<p class="sub">These fields match the downloadable Excel template. Check the rows before approving them into the tracker.</p>'+
+    rows.map((row,i)=>'<fieldset class="manual-row"><legend>Row '+(i+1)+'</legend><div class="dialog-grid">'+
+      Mobility.fields[kind].map((field,j)=>templateField(kind,field,Mobility.layouts[kind][j],row[field]??'',i+'-')).join('')+
+      '</div>'+(rows.length>1?button('Remove row','manual-remove',String(i)):'')+'</fieldset>').join('')+
+    '<div class="actions">'+(rows.length<25?button('+ Add another row','manual-add'):'')+
+    '<button class="btn primary" type="submit">Check manually entered rows</button></div>'+
+    '<p role="status" class="sub" id="manual-message"></p></form>';
+}
+function captureManual(form) {
+  const values=new FormData(form);
+  return manualRows().map((_,i)=>Object.fromEntries(Mobility.fields[manualKind].map(field=>[field,String(values.get(i+'-'+field)??'')])));
+}
+function changeManual(control,form) {
+  manualDrafts[manualKind]=captureManual(form);
+  if (control==='manual-add') manualRows().push({});
+  else if (control.startsWith('manual-remove:')) manualDrafts[manualKind]=manualRows().filter((_,i)=>i!==Number(control.split(':')[1]));
+  else manualKind=control;
+  render();
+  document.querySelector('#manual-kind').focus();
+}
+function stageManual(form) {
+  if (!canImport()) return;
+  const kind=manualKind;
+  manualDrafts[kind]=captureManual(form);
+  const entries=stage(kind,csvRows(kind,manualRows()),data);
+  if (!entries.length) {
+    document.querySelector('#manual-message').textContent='Enter at least one row before checking.';
+    return;
+  }
+  if (data.queue && !window.confirm('Replace the record batch currently waiting for review?')) return;
+  data.queue={file:'Manual entry',sheet:importKinds[kind],source:'manual',kind,rows:entries};
+  if (save()) notify('Manually entered rows staged for review.');
+  render();
+  document.querySelector('#review-panel')?.scrollIntoView({block:'nearest'});
+}
+</script>
+<script>
+'use strict';
+
+const {directions,phases,statuses,agreementStatuses,today,offset,key,id,totals,agreementPhase,seed,validate,identity,stage,csvRows} = Mobility;
+const main = document.querySelector('#main');
+const nav = document.querySelector('#nav');
+const dialog = document.querySelector('#editor');
+const dialogBody = document.querySelector('#dialog-body');
+const toast = document.querySelector('#toast');
+const storageKey = 'vlu-staff-tracker-v1';
+let data = loadData();
+let active = 'overview';
+let programmeId = '';
+let role = 'Admin';
+let month = new Date().toISOString().slice(0,7);
+let draftFile = [];
+let flashTimer;
+const filters = {
+  overview:{from:'',to:'',direction:'',faculty:''},
+  programs:{direction:'',faculty:'',status:'',search:''},
+  reports:{from:'',to:'',direction:'',faculty:''},
+  agreements:{status:'',search:''},
+  directory:{direction:'',search:'',country:''},
+  tasks:{status:'Open'},
+  roster:{status:'',search:''},
+  visas:{status:'',search:'',faculty:'',programmeType:''},
+  followups:{search:'',faculty:'',programmeType:''},
+  internships:{status:'',search:'',department:''}
+};
+const labels = {overview:'Overview',programs:'Programs',timeline:'Timeline',tasks:'Tasks',reports:'Reports',agreements:'Agreements',directory:'Map & directory',checkin:'Check In',import:'Import & review',settings:'Manage lists & roles'};
+const canEdit = () => role !== 'Viewer' && role !== 'Staff import preview';
+const canImport = () => role !== 'Viewer';
+const canReview = () => canEdit();
+const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const stringSet = values => [...new Set(values.filter(Boolean))].sort();
+const number = value => Number(value).toLocaleString('en');
+const dateLabel = value => value ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')) : '—';
+const amount = (rows, field) => rows.reduce((sum,row) => sum+Number(row[field] || 0),0);
+const hasText = (query,...values) => values.some(value => key(value).includes(key(query)));
+
+function loadData() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    if (stored && ['programs','students','tasks','agreements','faculties'].every(collection => Array.isArray(stored[collection]))) {
+      const current=Mobility.expandSample(stored);
+      if (current!==stored) {
+        try { localStorage.setItem(storageKey,JSON.stringify(current)); }
+        catch { /* Keep the migrated demo available in this session. */ }
+      }
+      return current;
+    }
+  } catch { /* the demo is still usable without local storage */ }
+  return seed();
+}
+function save() {
+  try { localStorage.setItem(storageKey,JSON.stringify(data)); }
+  catch { notify('Changes are available on this page. This browser did not save them for reopening.'); return false; }
+  return true;
+}
+function notify(message) {
+  clearTimeout(flashTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  flashTimer = setTimeout(() => { toast.hidden = true; },4400);
+}
+const button = (label, action, value = '', style = '') => '<button type="button" class="btn '+style+'" data-action="'+action+'" data-value="'+esc(value)+'">'+esc(label)+'</button>';
+const linkButton = (label, action, value) => '<button type="button" class="row-link" data-action="'+action+'" data-value="'+esc(value)+'">'+esc(label)+'</button>';
+function pill(value) {
+  const tone = ['Cancelled','Withdrawn','Expired','Expiring soon','Pending signature','Needs attention'].includes(value) ? ' warn' : ['Completed','Active','Confirmed'].includes(value) ? ' ok' : '';
+  return '<span class="pill'+tone+'">'+esc(value)+'</span>';
+}
+const empty = (message = 'No records match the current filters.') => '<p class="empty">'+esc(message)+'</p>';
+const panel = (body, title = '') => '<section class="panel">'+(title ? '<div class="row"><h2>'+esc(title)+'</h2></div>' : '')+body+'</section>';
+const page = (title, sub, controls, body) => '<div class="page-top"><div><h1>'+esc(title)+'</h1><p class="sub">'+esc(sub)+'</p></div><div class="actions">'+controls+'</div></div>'+body;
+const table = (headers, rows, fallback) => rows.length ? '<div class="table" tabindex="0" role="region" aria-label="'+esc(headers[0])+' table"><table><thead><tr>'+headers.map(title => '<th scope="col">'+esc(title)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row => '<tr>'+row.map(cell => '<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : empty(fallback);
+const options = (values, current) => values.map(item => {
+  const [value,label] = Array.isArray(item) ? item : [item,item];
+  return '<option value="'+esc(value)+'"'+(String(value) === current ? ' selected' : '')+'>'+esc(label)+'</option>';
+}).join('');
+const select = (label, name, values, current, attribute = '') => '<label class="field">'+esc(label)+'<select name="'+name+'" '+attribute+'>'+options(values,current)+'</select></label>';
+const input = (label, name, value, type = 'text', attribute = '') => '<label class="field">'+esc(label)+'<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+attribute+'></label>';
+const filterSelect = (label, name, values, group, none) => select(label,name,none ? [['',none],...values] : values,filters[group][name],'data-filter="'+group+'"');
+const filterInput = (label,name,group,type) => input(label,name,filters[group][name],type,'data-filter="'+group+'"');
+const metric = (label,value,note = '') => '<article class="metric"><div class="muted">'+esc(label)+'</div><strong>'+esc(value)+'</strong><small class="muted">'+esc(note)+'</small></article>';
+function bars(rows) {
+  if (!rows.length) return empty();
+  const peak = Math.max(1,...rows.map(([,value]) => value));
+  return '<div class="bars">'+rows.map(([label,value]) => '<div class="bar-row"><span>'+esc(label)+'</span><div class="bar" aria-hidden="true"><span style="width:'+Math.round(100*value/peak)+'%"></span></div><strong>'+number(value)+'</strong></div>').join('')+'</div>';
+}
+function dateFilters(group) {
+  return panel('<div class="filters">'+filterInput('From programme start','from',group,'date')+filterInput('To programme start','to',group,'date')+
+    filterSelect('Direction','direction',directions,group,'All directions')+filterSelect('Faculty','faculty',data.faculties,group,'All faculties')+
+    button('Clear filters','clear',group)+'</div>');
+}
+function filteredPrograms(group) {
+  const f = filters[group];
+  return data.programs.filter(p => (!f.from || p.start >= f.from) && (!f.to || p.start <= f.to) &&
+    (!f.direction || p.direction === f.direction) && (!f.faculty || p.faculty === f.faculty) &&
+    (!f.status || p.status === f.status) && (!f.search || hasText(f.search,p.name,p.id,p.partner,p.owner,p.country)));
+}
+function navButton(name) {
+  const selected = name === active || (active === 'roster' && name === 'programs');
+  return '<button type="button" data-action="go" data-value="'+name+'"'+(selected ? ' aria-current="page"' : '')+'>'+labels[name]+(name === 'import' && data.queue ? ' •' : '')+'</button>';
+}
+function renderNav() {
+  nav.innerHTML = '<p class="nav-group">Mobility</p>'+['overview','programs','timeline','tasks','reports','agreements','directory','checkin'].map(navButton).join('')+
+    '<p class="nav-group">Administration</p>'+['import','settings'].map(navButton).join('');
+}
+function render() {
+  renderNav();
+  const pages = {overview,programs,timeline,tasks,reports,agreements,directory,import:imports,settings,roster,checkin:checkIn};
+  main.innerHTML = pages[active]();
+}
+function move(pageName, value = '') {
+  active = pageName;
+  programmeId = value;
+  if (pageName === 'roster') filters.roster = {status:'',search:''};
+  document.querySelector('#sidebar').classList.remove('open');
+  document.querySelector('#menu-toggle').setAttribute('aria-expanded','false');
+  render();
+  main.focus();
+  window.scrollTo(0,0);
+}
+function programmeName(programId) {
+  return data.programs.find(item => item.id === programId)?.name || programId;
+}
+function reportStats(rows) {
+  const stats = totals(rows,data.students);
+  return {stats,cards:'<div class="cards">'+[
+    metric('Programmes',number(rows.length),number(rows.filter(row=>row.status==='Ongoing').length)+' ongoing'),
+    metric('Inbound actual',number(stats.inbound.actual),number(stats.inbound.planned)+' planned places'),
+    metric('Outbound actual',number(stats.outbound.actual),number(stats.outbound.planned)+' planned places'),
+    metric('Roster rows',number(stats.roster.length),'Student-programme participations'),
+    metric('Open follow-ups',number(stats.roster.filter(s=>s.followUp && s.status!=='Withdrawn').length),'Non-withdrawn roster rows'),
+    metric('Cancelled',number(rows.filter(p=>p.status==='Cancelled').length),'Programme status')
+  ].join('')+'</div>'};
+}
+function overview() {
+  const rows = filteredPrograms('overview');
+  const {stats,cards} = reportStats(rows);
+  return page('Overview','Plan exchanges and track inbound and outbound students.',button('View reports','go','reports')+(canEdit()?button('+ Add programme','edit','programs:','primary'):''),
+    dateFilters('overview')+cards+'<div class="split">'+
+    panel(bars(statuses.map(status => [status,stats.roster.filter(s=>s.status===status).length])),'Student status')+
+    panel(table(['Programme','Student','Follow-up'],stats.roster.filter(s=>s.followUp && s.status!=='Withdrawn').map(s => [linkButton(programmeName(s.programId),'roster',s.programId),esc(s.name),esc(s.followUp)]),'No open follow-ups.'),'Staff follow-up')+'</div>'+
+    panel('<p class="muted">Demo counting rule: actual means In progress or Completed. Headcounts omit online and cancelled programmes. Roster rows and follow-ups include all programmes in view.</p>','How these numbers are counted'));
+}
+function programs() {
+  const rows = filteredPrograms('programs').sort((a,b)=>a.start.localeCompare(b.start));
+  return page('Programs','Open a programme to plan delivery and manage the student roster.',
+    button('Import','go','import')+(canEdit()?button('+ Add programme','edit','programs:','primary'):''),
+    panel('<div class="filters">'+filterInput('Search programmes','search','programs','search')+
+      filterSelect('Direction','direction',directions,'programs','All directions')+filterSelect('Faculty','faculty',data.faculties,'programs','All faculties')+
+      filterSelect('Status','status',phases,'programs','All statuses')+button('Clear filters','clear','programs')+'</div>')+
+    panel(table(['Programme','Direction','Faculty','Dates','Roster / planned','Status'],rows.map(p => [
+      linkButton(p.name,'roster',p.id)+'<br><small class="muted">'+esc(p.id+' · '+p.partner+' · '+p.country)+'</small>',
+      esc(p.direction),esc(p.faculty),dateLabel(p.start)+' – '+dateLabel(p.end),
+      number(data.students.filter(s=>s.programId===p.id).length)+' / '+number(p.planned),pill(p.status)
+    ])),'Programme list'));
+}
+function roster() {
+  const p = data.programs.find(row => row.id === programmeId);
+  if (!p) return page('Programme unavailable','Return to the programme list.',button('Programs','go','programs'),empty());
+  const f = filters.roster;
+  const rows = data.students.filter(s => s.programId===p.id && (!f.status || s.status===f.status) && (!f.search || hasText(f.search,s.name,s.ref,s.institution,s.followUp)));
+  const record = '<div class="row"><div>'+pill(p.status)+' <span class="muted">'+esc(p.format+' · '+p.mode)+'</span></div>'+
+    (canEdit()?button('Edit programme','edit','programs:'+p.id):'')+'</div><p>'+esc(p.partner+' · '+p.country+' · '+p.faculty)+'<br>'+dateLabel(p.start)+' to '+dateLabel(p.end)+
+    ' · '+number(p.planned)+' planned<br>Coordinator: '+esc(p.owner || 'Unassigned')+'</p>'+
+    (p.cancelReason?'<p class="sub">Cancellation reason: '+esc(p.cancelReason)+'</p>':'');
+  const finance = 'Revenue '+number(p.revenue || 0)+' · Cost '+number(p.cost || 0)+' million VND';
+  return page(p.name,p.id+' · '+p.direction,button('← Programs','go','programs')+(canEdit()?button('+ Add student','edit','students:','primary'):''),
+    '<div class="split">'+panel(record,'Programme details')+
+    panel('<p>'+finance+'</p><p class="sub">'+data.tasks.filter(task=>task.programId===p.id && !task.done).length+' open tasks</p>'+button('View tasks','go','tasks'),'Delivery')+'</div>'+
+    panel('<div class="row"><h2>Student roster</h2>'+(canEdit()?button('Export roster','roster-export',p.id):'')+'</div>'+
+      '<div class="filters">'+filterInput('Search roster','search','roster','search')+filterSelect('Status','status',statuses,'roster','All statuses')+'</div>'+
+      table(['Student','University','Status','Arrival','Departure','Follow-up',''],rows.map(s=>[
+        esc(s.name)+'<br><small class="muted">'+esc(s.ref)+'</small>',esc(s.institution || '—'),pill(s.status),dateLabel(s.arrival),dateLabel(s.departure),esc(s.followUp || '—'),canEdit()?button('Edit','edit','students:'+s.id):''
+      ]),'No roster rows match.')));
+}
+function moveMonth(delta) {
+  const date = new Date(month+'-01T12:00:00Z');
+  date.setUTCMonth(date.getUTCMonth()+delta);
+  month = date.toISOString().slice(0,7);
+}
+function timeline() {
+  const first = new Date(month+'-01T12:00:00Z');
+  const previous = (first.getUTCDay()+6)%7;
+  const last = new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const rows = data.programs.filter(p=>p.start<=month+'-'+last && p.end>=month+'-01').sort((a,b)=>a.start.localeCompare(b.start));
+  const cells = Array.from({length:Math.ceil((last+previous)/7)*7},(_,i) => {
+    const day = i-previous+1;
+    if (day<1 || day>last) return '<div aria-hidden="true"></div>';
+    const value = month+'-'+String(day).padStart(2,'0');
+    const happening = rows.filter(p=>p.start<=value && p.end>=value && p.status!=='Cancelled').length;
+    return '<div class="'+(happening?'on':'')+'"><strong>'+day+'</strong>'+(happening?'<small>'+happening+' active</small>':'')+'</div>';
+  }).join('');
+  const title = new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+  return page('Timeline','See programme dates and open the roster from the monthly list.',canEdit()?button('+ Add programme','edit','programs:','primary'):'',
+    panel('<div class="row"><h2>'+title+'</h2><div class="actions">'+button('Previous month','month','-1')+button('Current month','month','0')+button('Next month','month','1')+'</div></div>'+
+      '<div class="calendar" aria-label="'+title+' calendar">'+weekdays.map(day=>'<div class="day-name">'+day+'</div>').join('')+cells+'</div>')+
+    panel(table(['Programme','Direction','Starts','Ends','Status'],rows.map(p=>[linkButton(p.name,'roster',p.id),esc(p.direction),dateLabel(p.start),dateLabel(p.end),pill(p.status)]),'No programmes intersect this month.'),'Programmes this month'));
+}
+function tasks() {
+  const rows = data.tasks.filter(t => filters.tasks.status==='All' || t.done===(filters.tasks.status==='Done')).sort((a,b)=>a.due.localeCompare(b.due));
+  return page('Tasks','Track staff actions and deadlines by programme.',canEdit()?button('+ Add task','edit','tasks:','primary'):'',
+    panel('<div class="filters">'+filterSelect('Status','status',['Open','Done','All'],'tasks')+'</div>')+
+    panel(table(['Task','Programme','Owner','Due','Status',''],rows.map(t=>[
+      canEdit()?linkButton(t.title,'edit','tasks:'+t.id):esc(t.title),linkButton(programmeName(t.programId),'roster',t.programId),
+      esc(t.owner||'Unassigned'),dateLabel(t.due),pill(t.done?'Completed':t.due && t.due<today()?'Needs attention':'Open'),
+      canEdit()?button(t.done?'Reopen':'Mark done','task-toggle',t.id):''
+    ])),'Programme tasks'));
+}
+function reports() {
+  const rows = filteredPrograms('reports');
+  const {stats,cards} = reportStats(rows);
+  const activeRows = rows.filter(p=>p.status!=='Cancelled');
+  const byFaculty = stringSet(rows.map(p=>p.faculty)).map(faculty=>[faculty,stats.actual.filter(s=>rows.some(p=>p.id===s.programId && p.faculty===faculty)).length]);
+  return page('Reports & KPI','Review totals by programme start date or export them for stakeholders.',
+    button('SQL input workbook','export','pipeline')+button('Power BI CSV','export','powerbi')+button('Export Excel','export','report','primary'),
+    dateFilters('reports')+cards+'<div class="split">'+panel(bars(byFaculty),'Actual students by faculty')+
+    panel(bars(statuses.map(status=>[status,stats.roster.filter(s=>s.status===status).length])),'Roster by status')+'</div>'+
+    panel(table(['Direction','Planned','Actual','Actual / planned'],[['Inbound',stats.inbound],['Outbound',stats.outbound]].map(([label,counts])=>[label,number(counts.planned),number(counts.actual),counts.planned?number(Math.round(100*counts.actual/counts.planned))+'%':'—'])),'KPI · participation against plan')+
+    panel('<p>Revenue '+number(amount(activeRows,'revenue'))+' · Cost '+number(amount(activeRows,'cost'))+' million VND</p><p class="sub">Cancelled programmes are omitted from financial totals. Online and cancelled programmes are omitted from planned and actual headcounts.</p>','Financial summary')+
+    panel(table(['Programme','Direction','Reason'],rows.filter(p=>p.status==='Cancelled').map(p=>[linkButton(p.name,'roster',p.id),esc(p.direction),esc(p.cancelReason||'Reason not recorded')]),'No cancellations in this view.'),'Cancellations'));
+}
+function agreements() {
+  const f = filters.agreements;
+  const states = ['Active','Expiring soon','Expired','Pending signature'];
+  const rows = data.agreements.filter(row=>(!f.status || agreementPhase(row)===f.status) && (!f.search || hasText(f.search,row.country,row.partner,row.owner)));
+  return page('Agreements','Track signed, expiring and pending partner agreements.',
+    canEdit()?button('+ Add agreement','edit','agreements:','primary'):'',
+    '<div class="cards">'+states.map(status=>metric(status,number(data.agreements.filter(a=>agreementPhase(a)===status).length))).join('')+'</div>'+
+    panel('<div class="filters">'+filterInput('Find partner','search','agreements','search')+filterSelect('Status','status',states,'agreements','All statuses')+
+      button('Needs attention','agreement-attention')+'</div>')+
+    panel(table(['Partner','Country','Type','Expires','Status','Owner','Activity'],rows.filter(row=>!f.attention || agreementPhase(row)!=='Active').map(row=>[
+      canEdit()?linkButton(row.partner,'edit','agreements:'+row.id):esc(row.partner),esc(row.country),esc(row.type),dateLabel(row.expires),pill(agreementPhase(row)),esc(row.owner),
+      button(number(data.programs.filter(p=>key(p.partner)===key(row.partner)).length)+' programmes','partner',row.partner)
+    ])),'Agreement register'));
+}
+function partnerRows() {
+  const f = filters.directory;
+  const rows = data.programs.filter(p=>p.status!=='Cancelled' && (!f.direction || p.direction===f.direction) && (!f.country || p.country===f.country) && (!f.search || hasText(f.search,p.partner,p.country)));
+  const partners = new Map();
+  for (const p of rows) {
+    const label = key(p.partner)+'|'+key(p.country);
+    if (!partners.has(label)) partners.set(label,{partner:p.partner,country:p.country,inbound:0,outbound:0,programs:0,active:false});
+    const item = partners.get(label);
+    item[p.direction.toLowerCase()] += totals([p],data.students).actual.length;
+    item.programs++;
+    item.active = data.agreements.some(a=>key(a.partner)===key(p.partner) && key(a.country)===key(p.country) && ['Active','Expiring soon'].includes(agreementPhase(a)));
+  }
+  return [...partners.values()].sort((a,b)=>a.partner.localeCompare(b.partner));
+}
+const locations = {
+  Thailand:[15,101], Japan:[37,138], Malaysia:[4,108], Singapore:[1,104], Vietnam:[16,108],
+  'South Korea':[36,128], Korea:[36,128], Taiwan:[24,121], China:[35,104], Indonesia:[-3,117],
+  Philippines:[13,122], Laos:[19,103], Cambodia:[13,105], France:[46,2], Germany:[51,10],
+  Australia:[-25,134], 'United Kingdom':[55,-3], 'United States':[38,-97], India:[23,80]
+};
+function countryMap(countryNames) {
+  const plotted = countryNames.filter(country=>locations[country]);
+  if (!plotted.length) return '';
+  const regional = plotted.every(country=>locations[country][1]>60 && locations[country][1]<160);
+  const bounds = regional ? {west:65,east:154,south:-36,north:54} : {west:-180,east:180,south:-60,north:80};
+  const pins = [...new Set([...plotted,'Vietnam'])].map(country => {
+    const [lat,lon] = locations[country];
+    const x=(lon-bounds.west)/(bounds.east-bounds.west)*100;
+    const y=(bounds.north-lat)/(bounds.north-bounds.south)*100;
+    if (country==='Vietnam' && !plotted.includes(country)) return '<span class="map-pin home" style="left:'+x+'%;top:'+y+'%" title="Vietnam · VLU">V</span>';
+    return '<button type="button" class="map-pin" data-action="country" data-value="'+esc(country)+'" style="left:'+x+'%;top:'+y+'%" aria-label="Filter by '+esc(country)+'" title="'+esc(country)+'"></button>';
+  });
+  return '<div class="map" role="group" aria-label="Schematic geographic map of partner countries">'+pins.join('')+'</div><p class="sub">V marks VLU. Select a dot or use the country buttons below. Positions are approximate.</p>';
+}
+function directory() {
+  const countries = stringSet(data.programs.map(p=>p.country));
+  const rows = partnerRows();
+  const inView = stringSet(rows.map(row=>row.country));
+  return page('Map & directory','Partner and country activity based on programme records.',button('Export directory','export','directory'),
+    panel('<div class="filters">'+filterInput('Find a partner or country','search','directory','search')+filterSelect('Direction','direction',directions,'directory','Both directions')+
+      filterSelect('Country','country',countries,'directory','All countries')+'</div>')+
+    panel(countryMap(inView)+'<p class="sub">Select a country to filter. Counts are actual participants under the report counting rule.</p>'+
+      '<div class="actions">'+inView.map(country=>button(country,'country',country)).join('')+(filters.directory.country?button('All countries','country',''):'')+'</div>'+
+      bars(inView.map(country=>[country,rows.filter(row=>row.country===country).reduce((sum,row)=>sum+row.inbound+row.outbound,0)])),'Country activity')+
+    panel(table(['Partner','Country','Inbound','Outbound','Programmes','Relationship'],rows.map(row=>[
+      linkButton(row.partner,'partner',row.partner),esc(row.country),number(row.inbound),number(row.outbound),number(row.programs),pill(row.active?'Active':row.programs>=3?'Possible partner':'No active agreement')
+    ])),'Partner directory'));
+}
+function imports() {
+  const queue = data.queue;
+  const mode = queue?.kind || 'students';
+  return page('Import & review','Load a synthetic workbook, check each row, and approve valid rows into the tracker.',
+    (canImport()?button('Load practice workbook','practice','','primary'):'')+button('Excel templates','export','templates'),panel(
+      canImport()?'<form id="import-form"><div class="filters">'+
+        select('Import records','kind',Object.entries(importKinds),mode)+
+        '<label class="field">Excel or CSV file<input type="file" id="import-file" accept=".xlsx,.csv" required></label>'+
+        '<label class="field" id="sheet-field" hidden>Worksheet<select name="sheet" id="import-sheet"></select></label>'+
+        '<button class="btn primary" type="submit">Check rows</button></div>'+
+        '<p class="sub">Use the matching template and ISO dates. Excel date cells are also supported. Choose the worksheet after the file opens.</p><p role="status" id="import-message" class="sub"></p></form>':
+        '<p>Viewer preview can inspect a staged review. Switch to an admin or import preview to load a file.</p>','Stage a file')+
+      (canImport()?panel(manualForm(),'Enter rows manually'):'')+
+      '<div id="review-panel">'+(queue?panel(review(queue),'Awaiting review'):panel(empty('No file is waiting for review.'),'Review queue'))+'</div>');
+}
+function review(queue) {
+  const valid = queue.rows.filter(row=>!row.issues.length).length;
+  return '<div class="row"><p>'+esc(queue.file)+' · '+esc(queue.sheet)+' · '+valid+' valid / '+(queue.rows.length-valid)+' need correction</p>'+
+    (canReview()?'<div class="actions">'+(valid?button('Approve '+valid+' valid rows','approve','','primary'):'')+button('Clear staged file','queue-clear')+'</div>':'')+'</div>'+
+    table([queue.source==='manual'?'Entered row':'Excel row','Record','Review result'],queue.rows.map(({line,record,issues})=>[
+      String(queue.source==='manual'?line-1:line),esc(record.name || record.partner || record.ref || 'Unnamed row'),
+      issues.length?'<span class="error">'+esc(issues.join(' · '))+'</span>':pill('Ready')
+    ]),'This worksheet contains no data rows.');
+}
+function settings() {
+  return page('Manage lists & roles','Try the prototype using fictional staff permissions.', '',
+    panel(select('Demo role','role',[['Admin','Admin · all faculties'],['Viewer','Viewer · read only'],['Staff import preview','Staff · import only']],role,'id="role-select"')+
+      '<p class="notice">Role preview is for the demo. It does not enforce real access controls or faculty boundaries.</p>','Role preview')+
+    panel('<p>'+data.faculties.map(f=>pill(f)).join(' ')+'</p>'+
+      (canEdit()?'<form id="faculty-form" class="filters">'+input('New faculty','faculty','','text','required maxlength="80"')+
+      '<button class="btn primary" type="submit">Add faculty</button></form>':''),'Faculty list')+
+    panel('<p class="sub">Reload the fictional starting records. This clears changes made in this browser.</p>'+
+      button('Reset demo data','reset','','danger'),'Demo data'));
+}
+
+render();
+
+function editField(label,name,value,type='text',required=false) {
+  return input(label,name,value,type,(required?'required ':'')+(type==='number'?'min="0" step="any"':'maxlength="160"'));
+}
+function editor(kind, identifier) {
+  if (!canEdit()) return;
+  const record = data[kind]?.find(row=>row.id===identifier);
+  const values = record || {};
+  const choice = (label,name,items,fallback='') => select(label,name,items,values[name]??fallback,'required');
+  const field = (label,name,type,required) => editField(label,name,values[name]??'',type,required);
+  let title, body;
+  switch (kind) {
+    case 'programs':
+      title = 'programme';
+      body = field('Programme name','name','text',true)+choice('Direction','direction',directions,'Inbound')+
+        field('Partner university','partner','text',true)+field('Country','country','text',true)+choice('Faculty','faculty',data.faculties,data.faculties[0])+
+        field('Format','format')+choice('Mode','mode',['Onsite','Online'],'Onsite')+choice('Status','status',phases,'Planning')+
+        field('Starts','start','date',true)+field('Ends','end','date',true)+
+        editField('Planned students','planned',values.planned??0,'number',true)+field('Coordinator','owner')+
+        field('Revenue (million VND)','revenue','number')+field('Cost (million VND)','cost','number')+field('Cancellation reason','cancelReason');
+      break;
+    case 'students':
+      title = 'student';
+      body = field('Student reference','ref','text',true)+field('Student name','name','text',true)+field('Home or host university','institution')+
+        choice('Status','status',statuses,'Nominated')+field('Arrival','arrival','date')+field('Departure','departure','date')+
+        field('Follow-up','followUp')+field('Notes','notes');
+      break;
+    case 'tasks':
+      title = 'task';
+      body = field('Task title','title','text',true)+choice('Programme','programId',data.programs.map(p=>[p.id,p.name]),data.programs[0]?.id)+
+        field('Due date','due','date')+field('Owner','owner');
+      if (!data.programs.length) return notify('Add a programme before creating a task.');
+      break;
+    case 'agreements':
+      title = 'agreement';
+      body = field('Partner university','partner','text',true)+field('Country','country','text',true)+field('Agreement type','type')+
+        choice('Status','status',agreementStatuses,'Pending signature')+field('Signing date','signed','date')+field('Expiry date','expires','date')+field('Owner','owner');
+      break;
+    case 'visas':
+      title='visa record';
+      body=checkInEditorFields(kind,values);
+      break;
+    case 'internships':
+      title='internship';
+      body=checkInEditorFields(kind,values);
+      break;
+    default: return;
+  }
+  dialogBody.innerHTML = '<div class="row"><h2 id="editor-title">'+(record?'Edit ':'Add ')+title+'</h2>'+
+    button('Close','dismiss')+'</div><form id="editor-form" data-kind="'+kind+'" data-id="'+esc(identifier)+'">'+
+    '<div class="dialog-grid">'+body+'</div><p id="editor-error" class="error" role="alert"></p><div class="row">'+
+    '<div class="actions"><button class="btn primary" type="submit">Save '+title+'</button>'+button('Cancel','dismiss')+'</div>'+
+    (record?button('Delete '+title,'delete',kind+':'+record.id,'danger'):'')+'</div></form>';
+  dialog.showModal();
+}
+function saveEditor(form) {
+  if (!canEdit()) return;
+  const {kind,id:identifier} = form.dataset;
+  const fields = Object.fromEntries([...new FormData(form)].map(([name,value])=>[name,String(value).trim()]));
+  const record = data[kind].find(item=>item.id===identifier);
+  const next = {...record,...fields,id:identifier || id(prefixes[kind],data[kind])};
+  if (kind==='students') next.programId = programmeId;
+  if (kind==='tasks') next.done = record?.done || false;
+  const issues = kind==='tasks' ? (next.title?[]:['Enter a task title']) : validate(kind,next,data);
+  if (['students','visas','internships'].includes(kind) && data[kind].some(row=>row.id!==identifier && identity(kind,row)===identity(kind,next))) {
+    issues.push(kind==='students'?'This student reference is already on the programme roster.':
+      kind==='visas'?'This student reference already has a visa record.':'This student already has a placement with the same start date.');
+  }
+  if (issues.length) {
+    document.querySelector('#editor-error').textContent = issues.join('. ') + '.';
+    return;
+  }
+  if (record) Object.assign(record,next);
+  else data[kind].push(next);
+  dialog.close();
+  if (save()) notify('Changes saved.');
+  render();
+}
+function removeRecord(kind,recordId) {
+  if (!canEdit()) return;
+  if (kind==='programs' && (data.students.some(s=>s.programId===recordId) || data.tasks.some(t=>t.programId===recordId))) {
+    document.querySelector('#editor-error').textContent = 'This programme has linked students or tasks. Archive it through the programme status or remove those linked rows first.';
+    return;
+  }
+  if (!window.confirm('Delete this fictional record from the demo?')) return;
+  data[kind] = data[kind].filter(row=>row.id!==recordId);
+  dialog.close();
+  if (save()) notify('Record deleted.');
+  if (kind==='programs') move('programs');
+  else render();
+}
+function downloadExcel(filename,tabs) {
+  Sheets.download(filename+'.xlsx',Sheets.workbook(tabs));
+}
+function reportInput(rows) {
+  const selected = new Set(rows.map(p=>p.id));
+  return [
+    ['Programmes',[['programme_id','direction','faculty','country','start_date','programme_status','mode','planned_students'],...rows.map(p=>[p.id,p.direction,p.faculty,p.country,p.start,p.status,p.mode,Number(p.planned)])]],
+    ['Participations',[['programme_id','participation_id','status','needs_followup'],...data.students.filter(s=>selected.has(s.programId)).map(s=>[s.programId,s.id,s.status,s.followUp && s.status!=='Withdrawn'?1:0])]]
+  ];
+}
+function powerBiRows(rows) {
+  const result = [['month','direction','faculty','country','programmes','cancelled','planned','actual','participations','nominated','confirmed','in_progress','completed','withdrawn','needs_followup']];
+  const groups = new Map();
+  for (const p of rows) {
+    const parts = [p.start.slice(0,7),p.direction,p.faculty,p.country];
+    const group = JSON.stringify(parts);
+    if (!groups.has(group)) groups.set(group,{parts,programs:[]});
+    groups.get(group).programs.push(p);
+  }
+  for (const {parts,programs} of groups.values()) {
+    const t = totals(programs,data.students);
+    const byStatus = statuses.map(status=>t.roster.filter(s=>s.status===status).length);
+    result.push([...parts,programs.length,programs.filter(p=>p.status==='Cancelled').length,t.inbound.planned+t.outbound.planned,t.actual.length,t.roster.length,
+      ...byStatus,t.roster.filter(s=>s.followUp && s.status!=='Withdrawn').length]);
+  }
+  return result;
+}
+function exportData(type) {
+  if (type==='templates') {
+    const programme = data.programs[0];
+    const demoRows = programme ? [
+      [programme.id,'PRACTICE-01','Practice Student One',programme.partner,'Confirmed','','','',''],
+      [programme.id,'PRACTICE-01','Practice Student Duplicate',programme.partner,'Confirmed','','','',''],
+      ['UNKNOWN','PRACTICE-02','Practice Student Unmatched',programme.partner,'Nominated','','','','']
+    ] : [];
+    downloadExcel('vlu-import-templates',[
+      ['Student roster',[Mobility.layouts.students,...demoRows]],
+      ...Object.entries(importKinds).filter(([kind])=>kind!=='students').map(([kind,label])=>[label,csvRows(kind,[])])
+    ]);
+    return;
+  }
+  if (type==='directory') {
+    Sheets.download('vlu-partner-directory.csv',Sheets.csv([['Partner','Country','Inbound actual','Outbound actual','Programmes','Active agreement'],
+      ...partnerRows().map(p=>[p.partner,p.country,p.inbound,p.outbound,p.programs,p.active?'Yes':'No'])]));
+    return;
+  }
+  const rows = filteredPrograms('reports');
+  if (type==='powerbi') {
+    Sheets.download('vlu-power-bi.csv',Sheets.csv(powerBiRows(rows)));
+    return;
+  }
+  if (type==='pipeline') {
+    downloadExcel('vlu-sql-input',reportInput(rows));
+    return;
+  }
+  downloadExcel('vlu-mobility-report',[
+    ['Summary',powerBiRows(rows)],
+    ['Programmes',csvRows('programs',rows)],
+    ['Cancellations',[['Programme','Direction','Reason'],...rows.filter(p=>p.status==='Cancelled').map(p=>[p.name,p.direction,p.cancelReason || ''])]]
+  ]);
+}
+async function chooseFile(element) {
+  const form = element.form;
+  const message = form.querySelector('#import-message');
+  const selectField = form.querySelector('#sheet-field');
+  const workbook = element.files?.[0];
+  draftFile = [];
+  selectField.hidden = true;
+  if (!workbook) return;
+  const submit = form.querySelector('button[type=submit]');
+  submit.disabled = true;
+  try {
+    const tabs = await Sheets.open(workbook);
+    if (element.files[0]!==workbook || !form.isConnected) return;
+    if (!tabs.length) throw new Error('No readable worksheets were found.');
+    draftFile = tabs;
+    form.querySelector('#import-sheet').innerHTML = options(tabs.map((tab,i)=>[String(i),tab.name]),'0');
+    selectField.hidden = tabs.length===1;
+    message.textContent = tabs.length===1 ? 'Ready to check '+tabs[0].name+'.' : 'Choose the worksheet to review.';
+  } catch (error) { message.textContent = error.message; }
+  finally { submit.disabled = false; }
+}
+async function loadPractice(control) {
+  if (!canImport()) return;
+  if (data.queue && !window.confirm('Replace the file currently waiting for review?')) return;
+  control.disabled = true;
+  try {
+    const contents = Uint8Array.from(atob(practiceWorkbook), character => character.charCodeAt(0));
+    const file = new File([contents], 'practice-roster.xlsx');
+    const [tab] = await Sheets.open(file);
+    const rows = stage('students',await tab.rows(),data,tab.dateOffset);
+    if (active !== 'import') return;
+    data.queue = {file:file.name,sheet:tab.name,kind:'students',rows};
+    if (save()) notify('Fictional practice workbook staged locally.');
+    render();
+  } catch (error) {
+    notify('Could not open the practice workbook: '+error.message);
+  } finally {
+    control.disabled = false;
+  }
+}
+async function queueImport(form) {
+  if (!canImport()) return;
+  const message = form.querySelector('#import-message');
+  const file = form.querySelector('#import-file').files?.[0];
+  const kind = form.elements.kind.value;
+  const tab = draftFile[Number(form.elements.sheet.value)];
+  if (!file || !tab) { message.textContent='Choose a readable file first.'; return; }
+  if (data.queue && !window.confirm('Replace the file currently waiting for review?')) return;
+  const submit = form.querySelector('button[type=submit]');
+  submit.disabled = true;
+  try {
+    const grid = await tab.rows();
+    if (!form.isConnected || form.querySelector('#import-file').files?.[0] !== file || form.elements.kind.value !== kind) return;
+    if (grid.length > 10011) throw new Error('Use a sheet of up to 10,000 data rows for this prototype.');
+    data.queue = {file:file.name,sheet:tab.name,kind,rows:stage(kind,grid,data,tab.dateOffset)};
+    if (save()) notify('File staged for review.');
+    render();
+  } catch (error) { message.textContent = error.message; }
+  finally { submit.disabled = false; }
+}
+function approve() {
+  if (!data.queue || !canReview()) return;
+  const {kind,rows} = data.queue;
+  let accepted = 0;
+  const rejected = [];
+  for (const entry of rows) {
+    const record = {...entry.record};
+    const errors = entry.issues.length ? [...entry.issues] : validate(kind,record,data);
+    const unique = identity(kind,record);
+    if (unique && data[kind].some(row=>identity(kind,row)===unique)) {
+      if (!errors.length) errors.push('Another approved row now uses this ID or student reference');
+    }
+    if (errors.length) {
+      rejected.push({...entry,issues:errors});
+      continue;
+    }
+    record.id ||= id(prefixes[kind],data[kind].concat(rows.map(row=>row.record)));
+    data[kind].push(record);
+    accepted++;
+  }
+  data.queue = rejected.length ? {...data.queue,rows:rejected} : null;
+  if (save()) notify(accepted+' rows approved. '+rejected.length+' need correction.');
+  render();
+}
+function applyFilter(element,keepFocus=false) {
+  const group = element.dataset.filter;
+  const name = element.name;
+  filters[group][name] = element.value;
+  if (group in pageSizes) pageSizes[group]=1;
+  const selection = [element.selectionStart,element.selectionEnd];
+  render();
+  if (keepFocus) {
+    const replacement = main.querySelector('[data-filter="'+group+'"][name="'+name+'"]');
+    replacement.focus();
+    replacement.setSelectionRange(...selection);
+  }
+}
+document.addEventListener('click',event => {
+  const control = event.target.closest('[data-action]');
+  if (!control) return;
+  const {action,value} = control.dataset;
+  switch (action) {
+    case 'go': move(value); break;
+    case 'roster': move('roster',value); break;
+    case 'edit': editor(...value.split(':')); break;
+    case 'dismiss': dialog.close(); break;
+    case 'delete': removeRecord(...value.split(':')); break;
+    case 'clear':
+      Object.keys(filters[value]).forEach(name=>{ filters[value][name]=''; });
+      if (value==='followups') followUpWindow='30';
+      if (value in pageSizes) pageSizes[value]=1;
+      render();
+      break;
+    case 'month':
+      if (value==='0') month=today().slice(0,7);
+      else moveMonth(Number(value));
+      render();
+      break;
+    case 'task-toggle': {
+      if (!canEdit()) break;
+      const task=data.tasks.find(row=>row.id===value);
+      task.done=!task.done;
+      if (save()) notify(task.done?'Task completed.':'Task reopened.');
+      render();
+      break;
+    }
+    case 'partner':
+      filters.programs={direction:'',faculty:'',status:'',search:value};
+      move('programs');
+      break;
+    case 'country':
+      filters.directory.country=value;
+      render();
+      break;
+    case 'agreement-attention':
+      filters.agreements.status='';
+      filters.agreements.attention=!filters.agreements.attention;
+      render();
+      notify(filters.agreements.attention?'Showing agreements needing attention.':'Showing all agreement statuses.');
+      break;
+    case 'export': exportData(value); break;
+    case 'roster-export':
+      if (canEdit()) downloadExcel('vlu-roster-'+value,[['Student roster',csvRows('students',data.students.filter(s=>s.programId===value))]]);
+      break;
+    case 'practice': loadPractice(control); break;
+    case 'check-tab':
+      checkInTab=value;
+      render();
+      main.querySelector('[data-action="check-tab"][aria-pressed="true"]')?.focus();
+      break;
+    case 'check-export': checkExport(value); break;
+    case 'stakeholder-export': stakeholderExport(value); break;
+    case 'register-page': {
+      const [screen,page]=value.split(':');
+      pageSizes[screen]=Number(page);
+      render();
+      main.querySelector('.register-page button:not(:disabled)')?.focus();
+      break;
+    }
+    case 'visa-reminder': reminder(value); break;
+    case 'copy-reminder': copyReminder(); break;
+    case 'manual-add': changeManual('manual-add',control.form || control.closest('form')); break;
+    case 'manual-remove': changeManual('manual-remove:'+value,control.form || control.closest('form')); break;
+    case 'approve': approve(); break;
+    case 'queue-clear':
+      if (!canReview()) break;
+      data.queue=null;
+      save();
+      render();
+      break;
+    case 'reset':
+      if (!window.confirm('Reset all local demo changes?')) break;
+      data=seed();
+      draftFile=[];
+      if (save()) notify('Fictional starting records restored.');
+      move('overview');
+      break;
+  }
+});
+document.addEventListener('change',event => {
+  const element=event.target;
+  if (element.dataset.filter && element.type!=='search') {
+    if (element.dataset.filter==='agreements' && element.name==='status') filters.agreements.attention=false;
+    applyFilter(element);
+  }
+  if (element.id==='import-file') chooseFile(element);
+  if (element.id==='follow-window') {
+    followUpWindow=element.value;
+    pageSizes.followups=1;
+    render();
+    document.querySelector('#follow-window').focus();
+  }
+  if (element.id==='manual-kind') changeManual(element.value,element.form);
+  if (element.id==='role-select') {
+    role=element.value;
+    render();
+    notify('Demo role set to '+role+'.');
+  }
+});
+document.addEventListener('input',event => {
+  if (event.target.dataset.filter && event.target.type==='search') applyFilter(event.target,true);
+});
+document.addEventListener('submit',event => {
+  const form=event.target;
+  event.preventDefault();
+  if (form.id==='editor-form') saveEditor(form);
+  if (form.id==='import-form') queueImport(form);
+  if (form.id==='manual-import-form') stageManual(form);
+  if (form.id==='faculty-form' && canEdit()) {
+    const faculty=form.elements.faculty.value.trim();
+    if (!faculty || data.faculties.some(item=>key(item)===key(faculty))) {
+      notify('Enter a new faculty name.');
+      return;
+    }
+    data.faculties.push(faculty);
+    if (save()) notify('Faculty added.');
+    render();
+  }
+});
+document.querySelector('#menu-toggle').addEventListener('click',event => {
+  const open = document.querySelector('#sidebar').classList.toggle('open');
+  event.currentTarget.setAttribute('aria-expanded',String(open));
+});
+</script>
+</body>
+</html>
